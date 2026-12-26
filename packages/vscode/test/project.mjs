@@ -59,10 +59,12 @@ module "jobs" {
 }
 
 
-module "queue" {
-  source  = "terraform-aws-modules/sqs/aws"
-  version = "~> 5.0"
+# From the registry. One that does not ask AWS anything while planning.
+module "network" {
+  source  = "terraform-aws-modules/vpc/aws"
+  version = "~> 6.0"
   name    = "from-the-registry"
+  cidr    = "10.0.0.0/16"
 }
 `;
 
@@ -85,7 +87,7 @@ export async function makeProject(folder, { registry = true } = {}) {
   await writeFile(path.join(shop, "main.tf"), before);
   terraform("init", "-input=false");
   terraform("apply", "-input=false", "-auto-approve");
-  await writeFile(path.join(shop, "main.tf"), registry ? after : after.slice(0, after.indexOf('\nmodule "queue"')));
+  await writeFile(path.join(shop, "main.tf"), registry ? after : after.slice(0, after.indexOf("\n# From the registry")));
   terraform("init", "-input=false");
   terraform("plan", "-input=false", ARGUMENT, "-out=saved.tfplan");
   return folder;

@@ -20,7 +20,7 @@ exports.run = async () => {
     const expected = {
       "terraform_data.kept": "none", "terraform_data.changed": "update", "terraform_data.replaced": "replace", "terraform_data.gone": "delete",
       "aws_s3_bucket.logs": "create", "aws_db_instance.main": "create", 'module.jobs["mail"].aws_sqs_queue.jobs': "create", 'module.jobs["v1.2"].aws_sqs_queue.jobs': "create",
-      "module.queue.aws_sqs_queue.this[0]": "create",
+      "module.network.aws_vpc.this[0]": "create",
     };
     assert.deepEqual(Object.fromEntries(Object.keys(expected).map((k) => [k, found[k]])), expected);
     const text = JSON.stringify(shown().snapshot);
@@ -37,7 +37,7 @@ exports.run = async () => {
   for (const [address, file, start] of [
     ["terraform_data.replaced", /^shop\/main\.tf: /, 'resource "terraform_data" "replaced"'],
     ['module.jobs["v1.2"].aws_sqs_queue.jobs', /^modules\/jobs\/main\.tf: /, 'resource "aws_sqs_queue" "jobs"'],
-    ["module.queue.aws_sqs_queue.this[0]", /^shop\/\.terraform\/modules\/queue\/main\.tf: /, 'resource "aws_sqs_queue" "this"'],
+    ["module.network.aws_vpc.this[0]", /^shop\/\.terraform\/modules\/network\/main\.tf: /, 'resource "aws_vpc" "this"'],
   ]) {
     await goTo(address);
     await until(`the code of ${address}`, () => file.test(line() ?? "") && line().includes(start)).catch((e) => assert.fail(`${e.message}, at ${line()}`));
