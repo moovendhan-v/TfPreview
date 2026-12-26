@@ -11,7 +11,7 @@ import { readTerraform } from "@/domain/terraform/read";
 import { ACTIONS, type Snapshot } from "@/domain/terraform/types";
 
 /** Where the app runs, unless --url or TFPREVIEW_URL says otherwise. */
-const APP = "https://tfpreview.vmoovendhan3.workers.dev";
+const APP = "https://tfpreview.cybertechmind.com";
 
 const HELP = `Open a Terraform plan or state as an architecture diagram.
 
