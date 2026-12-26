@@ -23,6 +23,8 @@ tfpreview --print tfplan            # only prints the link
 the `#` to the server, and secrets are masked before the link is made. Anyone who has the link can read the plan, and it
 stays in the browser's history. Links hold up to a million characters; for a larger plan, unchanged arguments are left out.
 
+**Copy link** on the website makes the same kind of link from the file that is open.
+
 Links lead to <https://tfpreview.cybertechmind.com>. For another copy of the app set `TFPREVIEW_URL`, such as
 `http://localhost:3000` for `npm run dev`.
 

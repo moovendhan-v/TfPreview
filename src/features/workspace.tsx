@@ -19,6 +19,7 @@ import { Inspector } from "./inspector/inspector";
 import { ResourceTable } from "./resources/resource-table";
 import { Sidebar } from "./resources/sidebar";
 import { RiskBanner } from "./risk-banner";
+import { ShareButton } from "./share-button";
 
 const VIEWS: [View, string, typeof List][] = [["architecture", "Architecture", Network], ["list", "List", List], ["outputs", "Outputs", Variable]];
 
@@ -54,7 +55,7 @@ export function Workspace({ embedded = false }: { embedded?: boolean }) {
 
   return (
     <div className="flex h-dvh flex-col">
-      <header className="flex h-[66px] shrink-0 items-center gap-3 border-b px-3 sm:px-5">
+      <header className="flex h-[66px] shrink-0 items-center gap-1.5 border-b px-3 sm:gap-3 sm:px-5">
         <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Resources" aria-expanded={sidebar} onClick={() => set({ sidebar: !sidebar })}><Menu /></Button>
         <Logo />
         <h1 className="text-lg font-bold tracking-tight whitespace-nowrap">TF Preview</h1>
@@ -70,6 +71,7 @@ export function Workspace({ embedded = false }: { embedded?: boolean }) {
         <span className="flex-1" />
         {!embedded && <ThemeToggle />}
         <HelpDialog />
+        {!embedded && file && <ShareButton file={file} />}
         {!embedded && <Button className="h-9 px-3.5" onClick={() => set({ importing: true, error: null })} aria-label="Import file"><Upload /> <span className="hidden sm:inline">Import file</span></Button>}
       </header>
       <div className="relative flex min-h-0 flex-1">
