@@ -90,5 +90,5 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand("tfpreview.copyLink", copyLink),
   );
   // For the tests, which cannot click in a panel.
-  return { onMessage: panels.onMessage, goTo: (address: string) => panels.active?.goTo(address) };
+  return { onMessage: panels.onMessage, goTo: (address: string) => panels.active?.goTo(address), inFront: () => panels.active?.shared.name };
 }
