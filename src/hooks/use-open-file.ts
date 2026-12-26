@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { leaveLink } from "@/hooks/use-link";
 import { usePreview } from "@/stores/preview";
 
 const MAX = 80 * 1024 * 1024;
@@ -14,6 +15,7 @@ export function useOpenFile() {
       if (file.size > MAX) return set({ error: "This file is larger than 80 MB.", importing: true });
       try {
         open(await file.text(), file.name);
+        leaveLink();
       } catch {
         set({ error: "The file could not be read.", importing: true });
       }
@@ -46,7 +48,10 @@ export function useOpenFile() {
       const file = e.clipboardData?.files[0];
       const text = e.clipboardData?.getData("text");
       if (file) void openFile(file);
-      else if (text?.trim()) open(text, "Pasted text");
+      else if (text?.trim()) {
+        open(text, "Pasted text");
+        leaveLink();
+      }
     };
     addEventListener("dragenter", enter);
     addEventListener("dragleave", leave);

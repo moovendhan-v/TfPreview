@@ -8,6 +8,23 @@ npm install
 npm run dev   # http://localhost:3000
 ```
 
+## From the terminal
+
+```bash
+npm run build:cli && npm install --global ./packages/cli
+
+terraform plan -out=tfplan
+tfpreview tfplan                    # opens the browser
+tfpreview                           # the current state
+tfpreview --print tfplan            # only prints the link
+```
+
+`tfpreview` packs the plan into the link itself: `https://<app>/#<deflated, base64url>`. Browsers do not send what is after
+the `#` to the server, and secrets are masked before the link is made. Anyone who has the link can read the plan, and it
+stays in the browser's history. Links hold up to a million characters; for a larger plan, unchanged arguments are left out.
+
+Set `TFPREVIEW_URL` to where the app is hosted. Without it, links lead to `http://localhost:3000` (`npm run dev`).
+
 ## What it opens
 
 | File | How to get it | Connections |
@@ -44,6 +61,7 @@ file ──domain/terraform──▶ Snapshot ──domain/diagram──▶ Diag
 - `domain/diagram/build.ts` decides what is drawn. Policies, rules and attachments are left out, and connections are
   followed through them. Whatever is destroyed or replaced is always drawn, and a button shows how many
   changes are hidden.
+- `domain/share/codec.ts` writes and reads links. `packages/cli` is the command, built from the same reader as the app.
 - `stores/preview.ts` (Zustand) holds the open file, the selection and the filters. TanStack Query runs the layout,
   TanStack Table and Virtual the lists. The components in `components/ui` are shadcn/ui.
 - Layout, icons and the resource catalog come from [md2arch](https://github.com/moovendhan-v/md2arcch). For the terms of the

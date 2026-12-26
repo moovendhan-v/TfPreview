@@ -9,6 +9,7 @@ import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { leaveLink, useLink } from "@/hooks/use-link";
 import { useOpenFile } from "@/hooks/use-open-file";
 import { useFile, usePreview, type View } from "@/stores/preview";
 import { DiagramView } from "./diagram/canvas";
@@ -21,9 +22,10 @@ import { Sidebar } from "./resources/sidebar";
 const VIEWS: [View, string, typeof List][] = [["architecture", "Architecture", Network], ["list", "List", List], ["outputs", "Outputs", Variable]];
 
 export function Workspace() {
-  const { files, view, sidebar, set, open } = usePreview();
+  const { files, view, sidebar, importing, set, open } = usePreview();
   const file = useFile();
   const { openFile, dragging } = useOpenFile();
+  const linked = useLink();
   // Something to look at from the start, until a file is opened.
   const sample = useQuery({
     queryKey: ["sample"],
@@ -32,16 +34,18 @@ export function Workspace() {
       if (!res.ok) throw new Error("The sample could not be loaded.");
       return res.text();
     },
-    enabled: !files.plan && !files.state,
+    enabled: !linked && !files.plan && !files.state,
   });
   const openSample = async () => {
     const text = sample.data ?? (await sample.refetch()).data;
-    if (text) open(text, "sample.plan.json", true);
+    if (!text) return;
+    open(text, "sample.plan.json", true);
+    leaveLink();
   };
   useEffect(() => {
     const now = usePreview.getState().files;
-    if (sample.data && !now.plan && !now.state) open(sample.data, "sample.plan.json", true);
-  }, [sample.data, open]);
+    if (!linked && sample.data && !now.plan && !now.state) open(sample.data, "sample.plan.json", true);
+  }, [linked, sample.data, open]);
 
   const snapshot = file?.snapshot;
   const notes = snapshot ? [...snapshot.warnings, ...(snapshot.drift.length ? [`Changed outside of Terraform: ${snapshot.drift.slice(0, 4).join(", ")}${snapshot.drift.length > 4 ? ` and ${snapshot.drift.length - 4} more` : ""}`] : [])] : [];
@@ -74,7 +78,7 @@ export function Workspace() {
             <p key={n} className="flex items-start gap-2 border-b bg-replace-wash px-5 py-2 text-[13px]"><TriangleAlert className="mt-0.5 size-4 shrink-0 text-replace" /> <span className="min-w-0 break-words">{n}</span></p>
           ))}
           <div className="relative flex min-h-0 flex-1 flex-col">
-            {!file && <p className="m-auto p-6 text-sm text-muted-foreground">{sample.error ? "Import a plan or a state to begin." : "Loading…"}</p>}
+            {!file && <p className="m-auto p-6 text-sm text-muted-foreground">{sample.error || importing ? "Import a plan or a state to begin." : "Loading…"}</p>}
             {file && view === "architecture" && <DiagramView />}
             {file && view === "list" && <ResourceTable />}
             {file && view === "outputs" && <div className="mx-5 mt-20 mb-5 min-h-0 flex-1 overflow-y-auto rounded-[10px] border bg-background p-5"><AttributeList attributes={file.snapshot.outputs} /></div>}

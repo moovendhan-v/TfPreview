@@ -26,14 +26,15 @@ interface Preview extends Options {
   /** Below the width of a desktop, the sidebar is opened by hand. */
   sidebar: boolean;
   open: (source: string, name: string, sample?: boolean) => void;
+  show: (file: OpenFile) => void;
   switchTo: (mode: Mode) => void;
-  set: (part: Partial<Omit<Preview, "files" | "mode" | "version" | "open" | "switchTo" | "set">>) => void;
+  set: (part: Partial<Omit<Preview, "files" | "mode" | "version" | "open" | "show" | "switchTo" | "set">>) => void;
 }
 
 const FRESH = { selected: null, only: null, query: "", error: null, sidebar: false };
 
 /** Nothing here is written to storage: plans and states hold secrets. */
-export const usePreview = create<Preview>((set) => ({
+export const usePreview = create<Preview>((set, get) => ({
   ...FRESH,
   files: { plan: null, state: null },
   mode: "plan",
@@ -45,21 +46,22 @@ export const usePreview = create<Preview>((set) => ({
   unchanged: true,
   open: (source, name, sample = false) => {
     try {
-      const snapshot = readTerraform(source);
-      const file = { name, snapshot, sample };
-      set((s) => {
-        // An own file never stands beside a sample, which would look like it belongs to it.
-        const kept = (f: OpenFile | null) => (f?.sample ? null : f);
-        const files =
-          snapshot.kind === "state"
-            ? { plan: kept(s.files.plan), state: file }
-            : { plan: file, state: snapshot.prior ? { name: `Before ${name}`, snapshot: snapshot.prior, sample } : kept(s.files.state) };
-        return { ...FRESH, files, mode: snapshot.kind, version: s.version + 1, view: "architecture", importing: false, supporting: false, unchanged: true, grouping: "network" };
-      });
+      get().show({ name, snapshot: readTerraform(source), sample });
     } catch (e) {
       set({ error: (e as Error).message, importing: true });
     }
   },
+  show: (file) =>
+    set((s) => {
+      const { name, snapshot, sample } = file;
+      // An own file never stands beside a sample, which would look like it belongs to it.
+      const kept = (f: OpenFile | null) => (f?.sample ? null : f);
+      const files =
+        snapshot.kind === "state"
+          ? { plan: kept(s.files.plan), state: file }
+          : { plan: file, state: snapshot.prior ? { name: `Before ${name}`, snapshot: snapshot.prior, sample } : kept(s.files.state) };
+      return { ...FRESH, files, mode: snapshot.kind, version: s.version + 1, view: "architecture", importing: false, supporting: false, unchanged: true, grouping: "network" };
+    }),
   switchTo: (mode) => set((s) => (s.files[mode] ? { ...FRESH, mode, version: s.version + 1, view: s.view === "outputs" ? "architecture" : s.view } : { importing: true, error: null })),
   set: (part) => set(part),
 }));

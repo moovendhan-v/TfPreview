@@ -23,3 +23,4 @@ jobs:
       - run: npx next typegen && npm run typecheck
       - run: npm test
       - run: npm run build
+      - run: npm run build:cli && node packages/cli/dist/tfpreview.js --print public/samples/sample.plan.json > /dev/null

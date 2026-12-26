@@ -1,0 +1,12 @@
+{
+  "name": "tfpreview",
+  "version": "0.1.0",
+  "description": "Open a Terraform plan or state as an architecture diagram in the browser",
+  "keywords": ["terraform", "opentofu", "plan", "state", "diagram", "cli"],
+  "type": "module",
+  "bin": { "tfpreview": "dist/tfpreview.js" },
+  "files": ["dist"],
+  "engines": { "node": ">=20" },
+  "repository": { "type": "git", "url": "git+https://github.com/moovendhan-v/TfPreview.git", "directory": "packages/cli" },
+  "license": "MIT"
+}
