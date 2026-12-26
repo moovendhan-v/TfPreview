@@ -50,9 +50,38 @@ jobs:
           path: packages/vscode/tfpreview.vsix
           if-no-files-found: error
 
+  # The package itself, with the real Terraform, on the systems that most people have.
+  real:
+    needs: build
+    if: needs.build.outputs.version
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false # the extension gets what people have, not a script around it
+      - uses: actions/download-artifact@v4
+        with:
+          name: vsix
+      - run: unzip -q tfpreview.vsix "extension/*" -d unpacked
+      - name: Run it in VS Code with Terraform
+        run: ${{ runner.os == 'Linux' && 'xvfb-run -a ' || '' }}node packages/vscode/test/run.mjs real
+        env:
+          EXTENSION: unpacked/extension
+
   # Apart from the build, so that no dependency's code runs where publishing is allowed.
   publish:
-    needs: build
+    needs: [build, real]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.build.outputs.version
     runs-on: ubuntu-latest
     timeout-minutes: 10

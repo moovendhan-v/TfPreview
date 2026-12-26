@@ -10,7 +10,7 @@ npm run lint
 | What | How |
 | --- | --- |
 | The command | `npm run build:cli && npm install --global ./packages/cli`. Set `TFPREVIEW_URL`, such as to `http://localhost:3000`, to open another copy of the website |
-| The extension | `npm run vscode:test` tries it in a real VS Code, and `npm run vscode:package` makes the `.vsix`. It is built from the sources of the website |
+| The extension | `npm run vscode:test` tries it in a real VS Code, `npm run vscode:test:real` also with the `terraform` on your computer, and `npm run vscode:package` makes the `.vsix`. It is built from the sources of the website |
 | Releases | [publishing.md](publishing.md) |
 
 ## How it works

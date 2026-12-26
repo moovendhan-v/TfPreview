@@ -2,19 +2,12 @@
 const assert = require("node:assert/strict");
 const { existsSync, readFileSync } = require("node:fs");
 const vscode = require("vscode");
-
-async function until(what, check, ms = 20_000) {
-  for (const end = Date.now() + ms; Date.now() < end; await new Promise((r) => setTimeout(r, 100))) {
-    const found = await check();
-    if (found) return found;
-  }
-  throw new Error(`Waited too long for ${what}`);
-}
+const { until } = require("./until.cjs");
 
 exports.run = async () => {
   const folder = vscode.workspace.workspaceFolders[0].uri;
   const at = (name) => vscode.Uri.joinPath(folder, name);
-  const { onMessage, goTo, inFront } = await vscode.extensions.getExtension("moovendhan-the-cybertechmind.tfpreview").activate();
+  const { onMessage, goTo, shown } = await vscode.extensions.getExtension("moovendhan-the-cybertechmind.tfpreview").activate();
   const said = [];
   onMessage((m) => said.push(m));
   const drawn = (name) => until(`the drawing of ${name}`, () => said.some((m) => m.type === "drawn" && m.name === name && m.shapes > 5));
@@ -35,7 +28,7 @@ exports.run = async () => {
   await jump("module.jobs.aws_sqs_queue.jobs", "modules/jobs/queue.tf:2");
   assert.equal(vscode.window.tabGroups.all.length, 2, "beside the diagram");
   await vscode.commands.executeCommand("tfpreview.open", at("sample.plan.json"));
-  await until("the diagram in front", () => inFront() === "sample.plan.json");
+  await until("the diagram in front", () => shown()?.name === "sample.plan.json");
 
   // The link holds the plan.
   await vscode.commands.executeCommand("tfpreview.copyLink");
@@ -53,7 +46,7 @@ exports.run = async () => {
   more.insert(document.uri, new vscode.Position(0, 0), "# not saved\n");
   assert.ok(await vscode.workspace.applyEdit(more));
   assert.ok(document.isDirty);
-  await until("the plan in front", () => inFront() === "shop (plan)");
+  await until("the plan in front", () => shown()?.name === "shop (plan)");
   await jump("aws_db_instance.main", "shop/main.tf:3");
   await document.save();
   const [plan, show] = calls();
