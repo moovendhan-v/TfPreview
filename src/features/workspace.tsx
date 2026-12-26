@@ -82,7 +82,7 @@ export function Workspace({ embedded = false }: { embedded?: boolean }) {
           {notes.map((n) => (
             <p key={n} className="flex items-start gap-2 border-b bg-replace-wash px-5 py-2 text-[13px]"><TriangleAlert className="mt-0.5 size-4 shrink-0 text-replace" /> <span className="min-w-0 break-words">{n}</span></p>
           ))}
-          <div className="relative flex min-h-0 flex-1 flex-col">
+          <div className="@container relative flex min-h-0 flex-1 flex-col">
             {!file && <p className="m-auto p-6 text-sm text-muted-foreground">{sample.error || importing ? "Import a plan or a state to begin." : "Loading…"}</p>}
             {file && view === "architecture" && <DiagramView />}
             {file && view === "list" && <ResourceTable />}

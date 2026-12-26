@@ -93,7 +93,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: package
-      # Without --provenance, which npm refuses from a private repository. In a public one npm adds it by itself.
+      # npm adds the provenance by itself, because the repository is public.
       - name: Publish to npm
         run: |
           case "$VERSION" in *-*) tag=next ;; *) tag=latest ;; esac

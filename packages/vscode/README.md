@@ -39,6 +39,10 @@ A copied link holds the plan itself, so share it only with people who may see it
 
 Terraform only runs in folders you trust.
 
+## Icons
+
+The MIT license covers the code, not the icons and logos, which are trademarks of their owners. TF Preview is not made or endorsed by them.
+
 ## Elsewhere
 
 The same diagrams [in the browser](https://tfpreview.cybertechmind.com), and from the terminal with `npm install -g tfpreview`.

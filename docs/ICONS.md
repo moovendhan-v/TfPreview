@@ -14,5 +14,4 @@ Provider logos come from `simple-icons` (CC0) and general icons from `lucide-rea
 
 The package licences cover their code, not the artwork. The icons and logos remain trademarks of
 their owners, and each vendor sets its own terms for using them, mostly to show its products in
-architecture diagrams. Check those terms before a public launch, and do not recolour, crop or
-distort the icons. The Azure set in particular was not compared with Microsoft's own download.
+architecture diagrams. [NOTICE.md](../NOTICE.md) has the links. Do not recolour, crop or distort the icons. The Azure set in particular was not compared with Microsoft's own download.

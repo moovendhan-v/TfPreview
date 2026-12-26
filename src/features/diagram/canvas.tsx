@@ -21,6 +21,7 @@ import { download, toPng, toSvg } from "@/lib/export";
 import { useFile, usePreview } from "@/stores/preview";
 import { Minimap } from "./minimap";
 import { PreviewScene } from "./scene";
+import { cn } from "@/lib/utils";
 
 export function DiagramView() {
   const { snapshot } = useSnapshot();
@@ -54,6 +55,14 @@ export function DiagramView() {
   );
 }
 
+/** Beside the views once there is room for so many more buttons between the side panels. Below them until then. */
+const BESIDE = [
+  "@2xl:top-5 @2xl:right-[132px] @2xl:left-auto",
+  "@min-[760px]:top-5 @min-[760px]:right-[132px] @min-[760px]:left-auto",
+  "@min-[910px]:top-5 @min-[910px]:right-[132px] @min-[910px]:left-auto",
+  "@min-[1040px]:top-5 @min-[1040px]:right-[132px] @min-[1040px]:left-auto",
+];
+
 function Options({ picture, crowded, folded }: { picture: Picture | null; crowded: boolean; folded: boolean }) {
   const { grouping, supporting, unchanged, opened, set } = usePreview();
   const { snapshot, resources, counts } = useSnapshot();
@@ -63,8 +72,10 @@ function Options({ picture, crowded, folded }: { picture: Picture | null; crowde
   if (new Set(resources.map((r) => prefixOf(r.type))).size > 1) groupings.push(["provider", "Provider"]);
   const stay = (e: Event) => e.preventDefault();
   const missing = picture && !supporting ? picture.hidden.changed : 0;
+  const again = folded && opened.size > 0;
+  const filter = mixed && (crowded || !unchanged);
   return (
-    <div className="absolute top-[72px] left-5 flex gap-2 sm:top-5 sm:right-[132px] sm:left-auto">
+    <div className={cn("absolute top-[72px] left-5 flex gap-2", BESIDE[Number(missing > 0) + Number(again) + Number(filter)])}>
       {missing > 0 && (
         <Float className="border-replace/40">
           <FloatButton onClick={() => set({ supporting: true })} title="Policies, rules, attachments and other supporting resources are not drawn">
@@ -72,9 +83,9 @@ function Options({ picture, crowded, folded }: { picture: Picture | null; crowde
           </FloatButton>
         </Float>
       )}
-      {folded && opened.size > 0 && <Float className="hidden lg:flex"><FloatButton onClick={() => set({ opened: new Set(), selected: null })}><FoldVertical /> Fold again</FloatButton></Float>}
-      {mixed && (crowded || !unchanged) && (
-        <Float className="hidden md:flex"><FloatButton aria-pressed={!unchanged} onClick={() => set({ unchanged: !unchanged })}><Filter /> Changes only</FloatButton></Float>
+      {again && <Float className="hidden @2xl:flex"><FloatButton onClick={() => set({ opened: new Set(), selected: null })}><FoldVertical /> Fold again</FloatButton></Float>}
+      {filter && (
+        <Float className="hidden @2xl:flex"><FloatButton aria-pressed={!unchanged} onClick={() => set({ unchanged: !unchanged })}><Filter /> Changes only</FloatButton></Float>
       )}
       <Float>
         <DropdownMenu>
@@ -191,12 +202,12 @@ function Canvas({ picture, scene: target }: { picture: Picture & Partial<Folded>
           <PreviewScene scene={scene} actions={picture.actions} kind={kind} palette={palette} dark={dark} selected={selected} focus={focus} folds={picture.folds} />
         </g>
       </svg>
-      <Float className="absolute top-5 right-5 hidden sm:flex"><FloatButton onClick={() => fit()}><Maximize /> Fit view</FloatButton></Float>
+      <Float className="absolute top-5 right-5 hidden @lg:flex"><FloatButton onClick={() => fit()}><Maximize /> Fit view</FloatButton></Float>
       <Float className="absolute bottom-5 left-5">
         <FloatButton size="icon" aria-label="Zoom out" onClick={() => zoom(1 / 1.2)}><Minus /></FloatButton>
         <span className="w-11 text-center text-[13px] tabular-nums">{Math.round(view.z * 100)}%</span>
         <FloatButton size="icon" aria-label="Zoom in" onClick={() => zoom(1.2)}><Plus /></FloatButton>
-        <FloatButton size="icon" aria-label="Show everything" className="sm:hidden" onClick={() => fit()}><Maximize /></FloatButton>
+        <FloatButton size="icon" aria-label="Show everything" className="@lg:hidden" onClick={() => fit()}><Maximize /></FloatButton>
         <DropdownMenu>
           <DropdownMenuTrigger asChild><FloatButton size="icon" aria-label="Save as a picture"><Download /></FloatButton></DropdownMenuTrigger>
           <DropdownMenuContent align="start" side="top">

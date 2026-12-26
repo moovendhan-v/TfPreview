@@ -45,5 +45,4 @@ On a computer that uses another registry, first run `export npm_config_registry=
 - Workflow: `publish-vscode.yml`
 - Environment: leave empty
 
-For a private repository, the workflow has to publish within 48 hours of that, or the policy has to be opened again. Then
-start it by hand if needed: Actions → Publish VS Code extension → Run workflow.
+To start the workflow by hand: Actions → Publish VS Code extension → Run workflow.
