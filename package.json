@@ -10,7 +10,8 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "build:cli": "esbuild packages/cli/tfpreview.ts --bundle --platform=node --target=node20 --format=esm --minify --banner:js='#!/usr/bin/env node' --outfile=packages/cli/dist/tfpreview.js"
+    "build:cli": "esbuild packages/cli/tfpreview.ts --bundle --platform=node --target=node20 --format=esm --minify --banner:js='#!/usr/bin/env node' --outfile=packages/cli/dist/tfpreview.js",
+    "deploy": "npm run build && wrangler deploy"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.10",
@@ -40,6 +41,7 @@
     "eslint-config-next": "^16.5.3",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
   }
 }

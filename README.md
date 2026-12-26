@@ -23,7 +23,8 @@ tfpreview --print tfplan            # only prints the link
 the `#` to the server, and secrets are masked before the link is made. Anyone who has the link can read the plan, and it
 stays in the browser's history. Links hold up to a million characters; for a larger plan, unchanged arguments are left out.
 
-Set `TFPREVIEW_URL` to where the app is hosted. Without it, links lead to `http://localhost:3000` (`npm run dev`).
+Links lead to <https://tfpreview.vmoovendhan3.workers.dev>. For another copy of the app set `TFPREVIEW_URL`, such as
+`http://localhost:3000` for `npm run dev`.
 
 ## What it opens
 
@@ -67,7 +68,9 @@ file ──domain/terraform──▶ Snapshot ──domain/diagram──▶ Diag
 - Layout, icons and the resource catalog come from [md2arch](https://github.com/moovendhan-v/md2arcch). For the terms of the
   icons see [docs/ICONS.md](docs/ICONS.md).
 
-`npm run build` writes the site to `out/`, for any static host.
+`npm run build` writes the site to `out/`, for any static host. `npm run deploy` puts it on Cloudflare Workers, as set in
+`wrangler.jsonc`. In Cloudflare's Git integration the build command is `npm run build` and the deploy command
+`npx wrangler deploy`. `public/_headers` keeps the page from sending anything to another site.
 
 ## Samples
 
