@@ -3,9 +3,13 @@ import * as vscode from "vscode";
 import type { Shared } from "@/domain/share/codec";
 import type { FromPanel, ToPanel } from "@/features/vscode/protocol";
 
+/** Shows a resource in the code. */
+export type GoTo = (address: string) => Promise<void>;
+
 interface Open {
   panel: vscode.WebviewPanel;
   shared: Shared;
+  goTo: GoTo;
   ready: boolean;
 }
 
@@ -19,12 +23,12 @@ export class Panels implements vscode.Disposable {
   constructor(private readonly extension: vscode.Uri) {}
 
   /** What the panel in front shows. */
-  get active(): Shared | undefined {
-    return [...this.open.values()].find((o) => o.panel.active)?.shared;
+  get active(): { shared: Shared; goTo: GoTo } | undefined {
+    return [...this.open.values()].find((o) => o.panel.active);
   }
 
-  show(key: string, shared: Shared, folder?: vscode.Uri) {
-    const it = this.open.get(key) ?? this.create(key, shared, folder);
+  show(key: string, shared: Shared, folder: vscode.Uri, goTo: GoTo) {
+    const it = this.open.get(key) ?? this.create(key, shared, folder, goTo);
     it.shared = shared;
     if (it.ready) this.send(it);
     it.panel.reveal();
@@ -34,12 +38,12 @@ export class Panels implements vscode.Disposable {
     void panel.webview.postMessage({ type: "show", ...shared } satisfies ToPanel);
   }
 
-  private create(key: string, shared: Shared, folder?: vscode.Uri): Open {
+  private create(key: string, shared: Shared, folder: vscode.Uri, goTo: GoTo): Open {
     const dist = vscode.Uri.joinPath(this.extension, "dist");
     // Kept while hidden: it cannot be stored, because plans hold secrets.
     const panel = vscode.window.createWebviewPanel("tfpreview.panel", `Diagram: ${shared.name}`, vscode.ViewColumn.Active, { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [dist] });
     panel.iconPath = { light: vscode.Uri.joinPath(this.extension, "media", "diagram-light.svg"), dark: vscode.Uri.joinPath(this.extension, "media", "diagram-dark.svg") };
-    const it: Open = { panel, shared, ready: false };
+    const it: Open = { panel, shared, goTo, ready: false };
     this.open.set(key, it);
     panel.onDidDispose(() => this.open.delete(key));
     panel.webview.onDidReceiveMessage((m: FromPanel) => {
@@ -47,7 +51,8 @@ export class Panels implements vscode.Disposable {
       if (m.type === "ready") {
         it.ready = true;
         this.send(it);
-      } else if (m.type === "save") void save(m.name, Buffer.from(m.data, "base64"), folder);
+      } else if (m.type === "code") void it.goTo(m.address);
+      else if (m.type === "save") void save(m.name, Buffer.from(m.data, "base64"), folder);
     });
     panel.webview.html = html(panel.webview, dist);
     return it;
@@ -59,9 +64,9 @@ export class Panels implements vscode.Disposable {
   }
 }
 
-async function save(name: string, data: Uint8Array, folder?: vscode.Uri) {
+async function save(name: string, data: Uint8Array, folder: vscode.Uri) {
   const kind = name.split(".").pop()!;
-  const to = await vscode.window.showSaveDialog({ defaultUri: folder && vscode.Uri.joinPath(folder, name), filters: { [kind.toUpperCase()]: [kind] } });
+  const to = await vscode.window.showSaveDialog({ defaultUri: vscode.Uri.joinPath(folder, name), filters: { [kind.toUpperCase()]: [kind] } });
   if (!to) return;
   try {
     await vscode.workspace.fs.writeFile(to, data);

@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { Providers } from "@/app/providers";
 import { Workspace } from "@/features/workspace";
+import { editor } from "@/lib/editor";
 import { saveWith } from "@/lib/export";
 import { usePreview } from "@/stores/preview";
 import type { FromPanel, ToPanel } from "./protocol";
@@ -11,6 +12,7 @@ declare function acquireVsCodeApi(): { postMessage(message: unknown): void };
 const vscode = acquireVsCodeApi();
 const tell = (message: FromPanel) => vscode.postMessage(message);
 
+editor.goToCode = (address) => tell({ type: "code", address });
 saveWith((name, blob) => {
   const reader = new FileReader();
   reader.onload = () => tell({ type: "save", name, data: (reader.result as string).split(",")[1] });

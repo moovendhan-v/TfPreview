@@ -14,7 +14,7 @@ async function until(what, check, ms = 20_000) {
 exports.run = async () => {
   const folder = vscode.workspace.workspaceFolders[0].uri;
   const at = (name) => vscode.Uri.joinPath(folder, name);
-  const { onMessage } = await vscode.extensions.getExtension("moovendhan-the-cybertechmind.tfpreview").activate();
+  const { onMessage, goTo } = await vscode.extensions.getExtension("moovendhan-the-cybertechmind.tfpreview").activate();
   const said = [];
   onMessage((m) => said.push(m));
   const drawn = (name) => until(`the drawing of ${name}`, () => said.some((m) => m.type === "drawn" && m.name === name && m.shapes > 5));
@@ -25,6 +25,17 @@ exports.run = async () => {
   await drawn("sample.plan.json");
   const calls = () => (existsSync(at("calls.txt").fsPath) ? readFileSync(at("calls.txt").fsPath, "utf8").trim().split("\n") : []);
   assert.deepEqual(calls(), []);
+
+  // To the code from a file elsewhere in the workspace, through a module.
+  const line = () => { const e = vscode.window.activeTextEditor; return e && `${vscode.workspace.asRelativePath(e.document.uri)}:${e.selection.active.line + 1}`; };
+  const jump = async (address, to) => {
+    await goTo(address);
+    await until(`the cursor at ${to}, not ${line()}`, () => line() === to);
+  };
+  const back = async (name) => { await vscode.commands.executeCommand("tfpreview.open", at(name)); };
+  await jump("module.jobs.aws_sqs_queue.jobs", "modules/jobs/queue.tf:2");
+  assert.equal(vscode.window.tabGroups.all.length, 2, "beside the diagram");
+  await back("sample.plan.json");
 
   // The link holds the plan.
   await vscode.commands.executeCommand("tfpreview.copyLink");
@@ -37,6 +48,9 @@ exports.run = async () => {
   await vscode.commands.executeCommand("tfpreview.plan");
   await drawn("shop (plan)");
   assert.equal(document.isDirty, false);
+  await editor.edit((e) => e.insert(new vscode.Position(0, 0), "# not saved\n"));
+  await jump("aws_db_instance.main", "shop/main.tf:3");
+  await document.save();
   const [plan, show] = calls();
   assert.ok(plan.includes("/shop plan -input=false -no-color -var=a=b c -out="), plan);
   assert.match(show, /\/shop show -json .*tfplan$/);

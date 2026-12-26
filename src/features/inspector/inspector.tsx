@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { CodeXml, X } from "lucide-react";
 import { useState } from "react";
 import { ActionMark, ActionPill, ACTION_TEXT } from "@/components/action-mark";
 import { AttributeList } from "@/components/attribute-list";
@@ -11,6 +11,7 @@ import { riskOf } from "@/domain/terraform/risk";
 import type { Resource } from "@/domain/terraform/types";
 import { isMinor } from "@/domain/terraform/values";
 import { useSnapshot } from "@/hooks/use-resources";
+import { editor } from "@/lib/editor";
 import { cn } from "@/lib/utils";
 import { usePreview } from "@/stores/preview";
 
@@ -67,6 +68,7 @@ export function Inspector() {
         </div>
         <h2 className="mt-3 text-xl font-bold break-words">{r.name}{r.key !== undefined && `[${r.key}]`}</h2>
         <p className="mt-1 font-mono text-xs break-all text-muted-foreground">{r.address}</p>
+        {editor.goToCode && <Button variant="outline" size="sm" className="mt-3" onClick={() => editor.goToCode!(r.address)}><CodeXml /> Go to code</Button>}
       </header>
       <div key={r.address} className="min-h-0 flex-1 space-y-6 overflow-y-auto p-5">
         {(snapshot?.kind === "plan" || r.tainted) && (

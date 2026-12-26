@@ -2,6 +2,7 @@ import path from "node:path";
 import * as vscode from "vscode";
 import { linkTo } from "@/domain/share/codec";
 import { readTerraform } from "@/domain/terraform/read";
+import { goToCode, terraformFolders } from "./code";
 import { Panels } from "./panels";
 import { Cancelled, Failed, isSavedPlan, log, plan, savedPlan, state } from "./terraform";
 
@@ -34,8 +35,7 @@ async function folderFor(uri: unknown): Promise<string | undefined> {
     if (isFolder) return given.fsPath;
     if (/\.(tf|tofu|tfvars)$/.test(given.path)) return path.dirname(given.fsPath);
   }
-  const files = await vscode.workspace.findFiles("**/*.{tf,tofu}", "**/{.terraform,node_modules}/**", 2000);
-  const folders = [...new Set(files.filter((f) => f.scheme === "file").map((f) => path.dirname(f.fsPath)))].sort();
+  const folders = await terraformFolders();
   if (!folders.length) return void vscode.window.showInformationMessage("There are no Terraform files here.");
   if (folders.length === 1) return folders[0];
   const pick = await vscode.window.showQuickPick(folders.map((f) => ({ label: vscode.workspace.asRelativePath(f), folder: f })), { placeHolder: "Which folder should Terraform run in?" });
@@ -54,7 +54,7 @@ export function activate(context: vscode.ExtensionContext) {
       // The plan is of what is on disk.
       if (kind === "plan") await Promise.all(vscode.workspace.textDocuments.filter((d) => d.isDirty && path.dirname(d.uri.fsPath) === folder && /\.(tf|tofu|tfvars)$/.test(d.uri.path)).map((d) => d.save()));
       const source = await (kind === "plan" ? plan : state)(folder, token);
-      panels.show(`${kind}:${folder}`, { name: `${name} (${kind})`, snapshot: readTerraform(source) }, vscode.Uri.file(folder));
+      panels.show(`${kind}:${folder}`, { name: `${name} (${kind})`, snapshot: readTerraform(source) }, vscode.Uri.file(folder), (address) => goToCode(address, async () => [folder]));
     });
   };
 
@@ -66,12 +66,15 @@ export function activate(context: vscode.ExtensionContext) {
       const saved = await isSavedPlan(uri);
       if (saved && !trusted()) return;
       const source = saved ? await savedPlan(uri.fsPath, token) : new TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
-      panels.show(uri.toString(), { name, snapshot: readTerraform(source) }, vscode.Uri.joinPath(uri, ".."));
+      panels.show(uri.toString(), { name, snapshot: readTerraform(source) }, vscode.Uri.joinPath(uri, ".."), (address) =>
+        // The file does not say which configuration it is of. Beside it is the best guess, then anywhere.
+        goToCode(address, async () => [path.dirname(uri.fsPath)], terraformFolders),
+      );
     });
   };
 
   const copyLink = async () => {
-    const shared = panels.active;
+    const shared = panels.active?.shared;
     if (!shared) return;
     const { url, without } = await linkTo(APP, shared);
     await vscode.env.clipboard.writeText(url);
@@ -86,5 +89,6 @@ export function activate(context: vscode.ExtensionContext) {
     vscode.commands.registerCommand("tfpreview.open", openFile),
     vscode.commands.registerCommand("tfpreview.copyLink", copyLink),
   );
-  return { onMessage: panels.onMessage };
+  // For the tests, which cannot click in a panel.
+  return { onMessage: panels.onMessage, goTo: (address: string) => panels.active?.goTo(address) };
 }
