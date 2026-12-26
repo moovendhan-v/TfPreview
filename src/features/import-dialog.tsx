@@ -34,7 +34,7 @@ export function ImportDialog({ openFile, onSample }: { openFile: (file: File) =>
         {error && <p role="alert" className="flex items-start gap-2 text-sm text-delete"><TriangleAlert className="mt-0.5 size-4 shrink-0" /> <span className="min-w-0 break-words">{error}</span></p>}
         <div className="min-w-0 space-y-1.5 text-sm">
           <p className="font-medium">From the terminal, without a file</p>
-          <Code>{"terraform plan -out=tfplan\ntfpreview tfplan"}</Code>
+          <Code>{"npm install -g tfpreview\nterraform plan -out=tfplan\ntfpreview tfplan"}</Code>
           <p className="pt-1.5 font-medium">For a plan</p>
           <Code>{"terraform plan -out=tfplan\nterraform show -json tfplan > plan.json"}</Code>
           <p className="pt-1.5 font-medium">For the state</p>

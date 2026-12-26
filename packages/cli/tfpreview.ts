@@ -9,6 +9,7 @@ import { ACTION } from "@/domain/diagram/actions";
 import { linkTo } from "@/domain/share/codec";
 import { readTerraform } from "@/domain/terraform/read";
 import { ACTIONS, type Snapshot } from "@/domain/terraform/types";
+import { version } from "./package.json";
 
 /** Where the app runs, unless --url or TFPREVIEW_URL says otherwise. */
 const APP = "https://tfpreview.cybertechmind.com";
@@ -24,6 +25,7 @@ Usage
 Options
   -p, --print      print the link and do not open the browser
   -u, --url <url>  address of the app (or set TFPREVIEW_URL; now ${process.env.TFPREVIEW_URL || APP})
+  -v, --version    show the version
   -h, --help       show this
 
 The link holds the plan itself, after the #, which browsers do not send to the server.
@@ -113,9 +115,10 @@ function openBrowser(link: string): Promise<void> {
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { print: { type: "boolean", short: "p" }, url: { type: "string", short: "u" }, help: { type: "boolean", short: "h" } },
+    options: { print: { type: "boolean", short: "p" }, url: { type: "string", short: "u" }, version: { type: "boolean", short: "v" }, help: { type: "boolean", short: "h" } },
   });
   if (values.help) return void process.stdout.write(HELP);
+  if (values.version) return void process.stdout.write(`${version}\n`);
   if (positionals.length > 1) throw new Error("Give one file.");
   const app = values.url ?? (process.env.TFPREVIEW_URL || APP);
   if (!/^https?:\/\//.test(app) || !URL.canParse(app)) throw new Error(`${app} is not an address such as https://example.com.`);

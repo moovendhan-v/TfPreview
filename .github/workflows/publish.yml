@@ -1,0 +1,113 @@
+# Publishes packages/cli to npm as tfpreview.
+# Raise the version in packages/cli/package.json and merge: this publishes it, then adds the tag and GitHub release.
+# npm's trusted publisher names this file, so renaming it stops publishing. Setup: docs/publishing.md
+name: Publish tfpreview
+
+on:
+  push:
+    branches: [main]
+    paths: [packages/cli/package.json]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-cli
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      published: ${{ steps.version.outputs.published }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Read the version
+        id: version
+        run: |
+          version=$(node -p 'require("./packages/cli/package.json").version')
+          status=$(curl -sS --retry 3 -o /dev/null -w '%{http_code}' "https://registry.npmjs.org/tfpreview/$version")
+          case "$status" in
+            200) published=true; echo "::notice::$version is already on npm" ;;
+            404) published=false ;;
+            *) echo "::error::npm answered $status"; exit 1 ;;
+          esac
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "published=$published" >> "$GITHUB_OUTPUT"
+      - run: npm ci
+      - run: npx next typegen && npm run typecheck
+      - run: npm test
+      - name: Pack
+        run: npm pack --pack-destination "$RUNNER_TEMP"
+        working-directory: packages/cli
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package
+          path: ${{ runner.temp }}/tfpreview-*.tgz
+          if-no-files-found: error
+
+  # The packed command, installed as a user would, on each system.
+  try:
+    needs: build
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/download-artifact@v4
+        with:
+          name: package
+          path: package
+      - run: npm install --global "./package/tfpreview-$VERSION.tgz"
+      - run: test "$(tfpreview --version)" = "$VERSION"
+      - run: tfpreview --print public/samples/sample.plan.json | grep -q '^https://tfpreview.cybertechmind.com/#'
+      - run: tfpreview --print < public/samples/sample.plan.json | grep -q '^https://tfpreview.cybertechmind.com/#'
+
+  # Apart from the build, so that no dependency's code runs where publishing is allowed.
+  publish:
+    needs: [build, try]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # the tag and release
+      id-token: write # signs in to npm as this workflow, so there is no token to store
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v4
+        with:
+          name: package
+      # Without --provenance, which npm refuses from a private repository. In a public one npm adds it by itself.
+      - name: Publish to npm
+        if: needs.build.outputs.published == 'false'
+        run: |
+          case "$VERSION" in *-*) tag=next ;; *) tag=latest ;; esac
+          npm publish "./tfpreview-$VERSION.tgz" --access public --tag "$tag" || { echo "::error::npm did not accept the release. Set up publishing as described in docs/publishing.md"; exit 1; }
+      - name: Tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view "v$VERSION" > /dev/null 2>&1; then exit 0; fi
+          case "$VERSION" in *-*) set -- --prerelease ;; *) set -- ;; esac
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "tfpreview $VERSION" --generate-notes "$@"

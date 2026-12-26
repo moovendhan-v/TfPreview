@@ -6,7 +6,9 @@
   "type": "module",
   "bin": { "tfpreview": "dist/tfpreview.js" },
   "files": ["dist"],
+  "homepage": "https://tfpreview.cybertechmind.com",
   "engines": { "node": ">=20" },
   "repository": { "type": "git", "url": "git+https://github.com/moovendhan-v/TfPreview.git", "directory": "packages/cli" },
-  "license": "MIT"
+  "license": "MIT",
+  "scripts": { "prepack": "npm --prefix ../.. run build:cli" }
 }

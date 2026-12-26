@@ -11,7 +11,7 @@ npm run dev   # http://localhost:3000
 ## From the terminal
 
 ```bash
-npm run build:cli && npm install --global ./packages/cli
+npm install --global tfpreview
 
 terraform plan -out=tfplan
 tfpreview tfplan                    # opens the browser
@@ -25,6 +25,9 @@ stays in the browser's history. Links hold up to a million characters; for a lar
 
 Links lead to <https://tfpreview.cybertechmind.com>. For another copy of the app set `TFPREVIEW_URL`, such as
 `http://localhost:3000` for `npm run dev`.
+
+To work on the command itself: `npm run build:cli && npm install --global ./packages/cli`. Releases:
+[docs/publishing.md](docs/publishing.md).
 
 ## What it opens
 
