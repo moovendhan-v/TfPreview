@@ -29,7 +29,7 @@ jobs:
       - run: npm ci
       - name: Check for changes
         id: release
-        run: node scripts/release.mjs
+        run: node scripts/release.mjs cli
       - name: Test
         if: steps.release.outputs.version
         run: npx next typegen && npm run typecheck && npm test

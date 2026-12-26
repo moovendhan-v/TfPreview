@@ -8,3 +8,6 @@ next-env.d.ts
 .DS_Store
 /packages/cli/dist/
 /.wrangler/
+/packages/vscode/dist/
+/packages/vscode/*.vsix
+/packages/vscode/.vscode-test/

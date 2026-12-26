@@ -1,0 +1,75 @@
+# Every push to main: if the VS Code extension changed, publishes its next version, with a GitHub release.
+# Pull requests and claude/ branches build and test it; the .vsix is kept with the run.
+# Signs in to the Marketplace as this workflow, so there is no token.
+# The Marketplace's trusted publishing policy names this file, so renaming it stops publishing. Setup: docs/publishing.md
+name: Publish VS Code extension
+
+on:
+  pull_request:
+  push:
+    branches: [main, "claude/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vscode-${{ github.ref }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Check for changes
+        id: release
+        run: node scripts/release.mjs vscode
+      - name: Test
+        if: steps.release.outputs.version
+        run: npx next typegen && npm run typecheck && npm test
+      - name: Run it in VS Code
+        if: steps.release.outputs.version
+        run: xvfb-run -a npm run vscode:test
+      - name: Package
+        if: steps.release.outputs.version
+        run: npm run vscode:package
+      - uses: actions/upload-artifact@v4
+        if: steps.release.outputs.version
+        with:
+          name: vsix
+          path: packages/vscode/tfpreview.vsix
+          if-no-files-found: error
+
+  # Apart from the build, so that no dependency's code runs where publishing is allowed.
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.build.outputs.version
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # the tag and release
+      id-token: write # signs in to the Marketplace as this workflow, so there is no token to store
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: vsix
+      - name: Publish to the VS Code Marketplace
+        run: npx --yes @vscode/vsce@4.1.1 publish --oidc --packagePath tfpreview.vsix --skip-duplicate || { echo "::error::The Marketplace did not accept the release. Set up publishing as described in docs/publishing.md"; exit 1; }
+      - name: Tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release view "vscode-v$VERSION" > /dev/null 2>&1 || gh release create "vscode-v$VERSION" tfpreview.vsix --target "$GITHUB_SHA" --title "VS Code extension $VERSION" --generate-notes --latest=false

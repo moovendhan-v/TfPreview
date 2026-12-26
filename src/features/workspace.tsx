@@ -21,7 +21,8 @@ import { Sidebar } from "./resources/sidebar";
 
 const VIEWS: [View, string, typeof List][] = [["architecture", "Architecture", Network], ["list", "List", List], ["outputs", "Outputs", Variable]];
 
-export function Workspace() {
+/** `embedded` in an editor, which opens the files and has the colours. */
+export function Workspace({ embedded = false }: { embedded?: boolean }) {
   const { files, view, sidebar, importing, set, open } = usePreview();
   const file = useFile();
   const { openFile, dragging } = useOpenFile();
@@ -34,7 +35,7 @@ export function Workspace() {
       if (!res.ok) throw new Error("The sample could not be loaded.");
       return res.text();
     },
-    enabled: !linked && !files.plan && !files.state,
+    enabled: !embedded && !linked && !files.plan && !files.state,
   });
   const openSample = async () => {
     const text = sample.data ?? (await sample.refetch()).data;
@@ -66,9 +67,9 @@ export function Workspace() {
           </div>
         )}
         <span className="flex-1" />
-        <ThemeToggle />
+        {!embedded && <ThemeToggle />}
         <HelpDialog />
-        <Button className="h-9 px-3.5" onClick={() => set({ importing: true, error: null })} aria-label="Import file"><Upload /> <span className="hidden sm:inline">Import file</span></Button>
+        {!embedded && <Button className="h-9 px-3.5" onClick={() => set({ importing: true, error: null })} aria-label="Import file"><Upload /> <span className="hidden sm:inline">Import file</span></Button>}
       </header>
       <div className="relative flex min-h-0 flex-1">
         <Sidebar />
@@ -93,7 +94,7 @@ export function Workspace() {
         </main>
         {file && view !== "outputs" && <Inspector />}
       </div>
-      <ImportDialog openFile={(f) => void openFile(f)} onSample={() => void openSample()} />
+      <ImportDialog openFile={(f) => void openFile(f)} onSample={embedded ? undefined : () => void openSample()} />
       {dragging && <div className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center border-4 border-primary bg-background/80 text-lg font-medium">Drop it to open</div>}
     </div>
   );

@@ -80,3 +80,7 @@ file ──domain/terraform──▶ Snapshot ──domain/diagram──▶ Diag
 `public/samples` and the test fixtures come from a real Terraform run with the AWS provider against
 [moto](https://github.com/getmoto/moto), a local imitation of AWS. The accounts and passwords in them are not real.
 `mixed.plan.json`, with twelve providers, was written by hand to test icons and connections.
+
+## VS Code
+
+[`packages/vscode`](packages/vscode/README.md) shows the same diagrams in VS Code and runs `terraform plan` for you. It is built from the sources of the website. `npm run vscode:test` tries it in a real VS Code, and `npm run vscode:package` makes the `.vsix`.

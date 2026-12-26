@@ -8,7 +8,7 @@ import { usePreview } from "@/stores/preview";
 
 const Code = ({ children }: { children: string }) => <pre className="overflow-x-auto rounded-lg bg-muted p-2.5 font-mono text-xs leading-relaxed">{children}</pre>;
 
-export function ImportDialog({ openFile, onSample }: { openFile: (file: File) => void; onSample: () => void }) {
+export function ImportDialog({ openFile, onSample }: { openFile: (file: File) => void; onSample?: () => void }) {
   const { importing, error, set } = usePreview();
   const picker = useRef<HTMLInputElement>(null);
   return (

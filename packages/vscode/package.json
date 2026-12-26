@@ -1,0 +1,141 @@
+{
+  "name": "tfpreview",
+  "displayName": "TF Preview: Terraform Plan Diagrams",
+  "description": "See what a Terraform or OpenTofu plan will create, change and destroy, as an architecture diagram.",
+  "version": "0.1.0",
+  "license": "MIT",
+  "publisher": "moovendhan-the-cybertechmind",
+  "homepage": "https://tfpreview.cybertechmind.com",
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#14151c",
+    "theme": "dark"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "keywords": [
+    "terraform",
+    "opentofu",
+    "plan",
+    "diagram",
+    "architecture",
+    "aws",
+    "azure",
+    "gcp",
+    "infrastructure as code"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [],
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Terraform is only run in folders you trust. JSON plans and state files can be opened anywhere.",
+      "restrictedConfigurations": [
+        "tfpreview.command",
+        "tfpreview.planArguments"
+      ]
+    },
+    "virtualWorkspaces": {
+      "supported": "limited",
+      "description": "Terraform can only run in folders on disk."
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "tfpreview.plan",
+        "title": "Preview Changes",
+        "category": "TF Preview",
+        "icon": {
+          "light": "media/diagram-light.svg",
+          "dark": "media/diagram-dark.svg"
+        }
+      },
+      {
+        "command": "tfpreview.state",
+        "title": "Show Current State",
+        "category": "TF Preview"
+      },
+      {
+        "command": "tfpreview.open",
+        "title": "Open as Diagram",
+        "category": "TF Preview",
+        "icon": {
+          "light": "media/diagram-light.svg",
+          "dark": "media/diagram-dark.svg"
+        }
+      },
+      {
+        "command": "tfpreview.copyLink",
+        "title": "Copy Link to This Diagram",
+        "category": "TF Preview",
+        "icon": "$(link)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "tfpreview.plan",
+          "when": "resourceExtname == .tf && !isInDiffEditor",
+          "group": "navigation@1"
+        },
+        {
+          "command": "tfpreview.open",
+          "when": "(resourceExtname == .tfplan || resourceFilename == tfplan || resourceExtname == .tfstate || resourceFilename =~ /(plan|state).*\\.json$/i) && !isInDiffEditor",
+          "group": "navigation@1"
+        },
+        {
+          "command": "tfpreview.copyLink",
+          "when": "activeWebviewPanelId == tfpreview.panel",
+          "group": "navigation@1"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "tfpreview.plan",
+          "when": "explorerResourceIsFolder || resourceExtname == .tf",
+          "group": "tfpreview@1"
+        },
+        {
+          "command": "tfpreview.open",
+          "when": "resourceExtname == .tfplan || resourceFilename == tfplan || resourceExtname == .tfstate || resourceFilename =~ /(plan|state).*\\.json$/i",
+          "group": "navigation@20"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "tfpreview.copyLink",
+          "when": "activeWebviewPanelId == tfpreview.panel"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "TF Preview",
+      "properties": {
+        "tfpreview.command": {
+          "type": "string",
+          "default": "",
+          "scope": "machine-overridable",
+          "markdownDescription": "The program to run, such as `tofu` or a full path. Empty: `terraform`, or `tofu` where there is no `terraform`."
+        },
+        "tfpreview.planArguments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "scope": "resource",
+          "markdownDescription": "More arguments for `terraform plan`, such as `-var-file=prod.tfvars`."
+        }
+      }
+    }
+  }
+}

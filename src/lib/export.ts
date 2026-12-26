@@ -15,7 +15,12 @@ export function toSvg(content: SVGGElement, scene: Scene, background: string): s
   return new XMLSerializer().serializeToString(svg);
 }
 
+let save: ((name: string, blob: Blob) => void) | undefined;
+/** For where a page cannot save files itself, such as a panel of an editor. */
+export const saveWith = (how: typeof save) => void (save = how);
+
 export function download(name: string, blob: Blob) {
+  if (save) return save(name, blob);
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
   a.download = name;
