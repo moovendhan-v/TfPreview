@@ -48,7 +48,11 @@ exports.run = async () => {
   await vscode.commands.executeCommand("tfpreview.plan");
   await drawn("shop (plan)");
   assert.equal(document.isDirty, false);
-  await editor.edit((e) => e.insert(new vscode.Position(0, 0), "# not saved\n"));
+  // The diagram now covers its editor, so not through that.
+  const more = new vscode.WorkspaceEdit();
+  more.insert(document.uri, new vscode.Position(0, 0), "# not saved\n");
+  assert.ok(await vscode.workspace.applyEdit(more));
+  assert.ok(document.isDirty);
   await until("the plan in front", () => inFront() === "shop (plan)");
   await jump("aws_db_instance.main", "shop/main.tf:3");
   await document.save();
