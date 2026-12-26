@@ -6,19 +6,19 @@ const MAX = 80 * 1024 * 1024;
 /** Opening a file from a picker, by dropping it anywhere, or by pasting its text. */
 export function useOpenFile() {
   const open = usePreview((s) => s.open);
-  const fail = usePreview((s) => s.fail);
+  const set = usePreview((s) => s.set);
   const [dragging, setDragging] = useState(false);
 
   const openFile = useCallback(
     async (file: File) => {
-      if (file.size > MAX) return fail("This file is larger than 80 MB.");
+      if (file.size > MAX) return set({ error: "This file is larger than 80 MB.", importing: true });
       try {
         open(await file.text(), file.name);
       } catch {
-        fail("The file could not be read.");
+        set({ error: "The file could not be read.", importing: true });
       }
     },
-    [open, fail],
+    [open, set],
   );
 
   useEffect(() => {

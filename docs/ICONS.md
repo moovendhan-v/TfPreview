@@ -10,7 +10,7 @@
 | `azure-` | `@threeveloper/azure-react-icons` | A community conversion of Microsoft's Azure icon download |
 | `k8s-` | `kubernetes-icons` | The Kubernetes community icon set |
 
-Brand logos come from `simple-icons` and line icons from `lucide-react`.
+Provider logos come from `simple-icons` (CC0) and general icons from `lucide-react` (ISC).
 
 The package licences cover their code, not the artwork. The icons and logos remain trademarks of
 their owners, and each vendor sets its own terms for using them, mostly to show its products in

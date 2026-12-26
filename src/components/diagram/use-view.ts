@@ -8,12 +8,16 @@ export interface View {
   z: number;
 }
 
+/** Below this the small text on a card cannot be read. */
+const READABLE = 0.75;
+
 const clamp = (z: number) => Math.min(3, Math.max(0.1, z));
 
 /** Pan and zoom, with this much `room` above and below. The drawing stays fitted to the canvas until the user moves it. */
 export function useView(scene: Scene, room = 60) {
   const svg = useRef<SVGSVGElement>(null);
   const [view, setView] = useState<View>({ x: 0, y: 0, z: 1 });
+  const [size, setSize] = useState({ width: 0, height: 0 });
   const current = useRef(view);
   const frame = useRef(0);
   const moved = useRef(false);
@@ -48,11 +52,11 @@ export function useView(scene: Scene, room = 60) {
       const { x, y, width, height } = target.current;
       if (!el?.clientWidth || !width) return;
       moved.current = false;
-      // Room above for the Add button and proposals, and below for the toolbar.
+      // Room above and below for the controls.
       const top = room;
       const w = el.clientWidth;
       const h = el.clientHeight - room - top;
-      const z = clamp(Math.min(1.25, (w - 16) / width, h / height));
+      const z = clamp(Math.min(1.17, (w - 40) / width, h / height));
       glide({ z, x: (w - width * z) / 2 - x * z, y: top + (h - height * z) / 2 - y * z }, animate);
     },
     [glide, room],
@@ -82,25 +86,22 @@ export function useView(scene: Scene, room = 60) {
     [set],
   );
 
-  /** Move only as far as needed to show this box. */
-  const reveal = useCallback(
+  /** Bring this box to the middle, large enough to read, unless it already is on screen like that. */
+  const focus = useCallback(
     (b: Box) => {
       const el = svg.current;
-      if (!el || !moved.current) return;
+      if (!el) return;
       const v = current.current;
-      const shift = (lo: number, hi: number, size: number) => (lo < 56 ? 56 - lo : hi > size - 88 ? size - 88 - hi : 0);
-      const dx = shift(v.x + b.x * v.z, v.x + (b.x + b.width) * v.z, el.clientWidth);
-      const dy = shift(v.y + b.y * v.z, v.y + (b.y + b.height) * v.z, el.clientHeight);
-      if (dx || dy) glide({ ...v, x: v.x + dx, y: v.y + dy }, true);
+      const [left, top] = [v.x + b.x * v.z, v.y + b.y * v.z];
+      const seen = left > 20 && top > room && left + b.width * v.z < el.clientWidth - 20 && top + b.height * v.z < el.clientHeight - room;
+      moved.current = true;
+      if (seen && v.z >= READABLE) return;
+      // A frame can be larger than the screen.
+      const z = Math.min(Math.max(v.z, READABLE), (el.clientWidth - 40) / b.width, (el.clientHeight - room) / b.height);
+      glide({ z, x: el.clientWidth / 2 - (b.x + b.width / 2) * z, y: el.clientHeight / 2 - (b.y + b.height / 2) * z }, true);
     },
-    [glide],
+    [glide, room],
   );
-
-  /** Stay where it is, also when the drawing changes its size. */
-  const hold = useCallback(() => {
-    cancelAnimationFrame(frame.current);
-    moved.current = true;
-  }, []);
 
   useEffect(() => {
     const first = target.current === scene;
@@ -118,7 +119,10 @@ export function useView(scene: Scene, room = 60) {
       zoom(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), { x: e.clientX - r.left, y: e.clientY - r.top });
     };
     el.addEventListener("wheel", wheel, { passive: false });
-    const resize = new ResizeObserver(() => !moved.current && fit(false));
+    const resize = new ResizeObserver(() => {
+      setSize({ width: el.clientWidth, height: el.clientHeight });
+      if (!moved.current) fit(false);
+    });
     resize.observe(el);
     return () => {
       cancelAnimationFrame(frame.current);
@@ -127,5 +131,5 @@ export function useView(scene: Scene, room = 60) {
     };
   }, [fit, zoom]);
 
-  return { svg, view, fit, pan, zoom, reveal, hold };
+  return { svg, view, size, fit, pan, zoom, focus };
 }

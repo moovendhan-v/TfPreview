@@ -161,6 +161,7 @@ function readPlan(json: Json): Snapshot {
       const sensitive = change.before_sensitive === true || change.after_sensitive === true;
       return output(name, change.before, change.after, sensitive, change.after_unknown === true || Object.keys(obj(change.after_unknown)).length > 0);
     }).filter((o) => o !== null),
+    prior: prior.length ? readStateJson({ ...obj(json.prior_state), terraform_version: json.terraform_version }) : undefined,
     drift: arr(json.resource_drift).map((d) => String(obj(d).address)),
     warnings: [
       ...(json.errored === true ? ["Terraform reported an error while making this plan, so it is incomplete."] : []),

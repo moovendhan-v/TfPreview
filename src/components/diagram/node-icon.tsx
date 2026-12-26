@@ -1,48 +1,43 @@
-import { BRANDS, CLOUD, GENERIC } from "@/domain/icons/registry";
-import { TILE } from "@/domain/layout/size";
-import { readable, type Palette } from "@/domain/render/palette";
+import { useId } from "react";
+import { CLOUD, resourceIcon } from "@/domain/icons/registry";
 
-interface Props {
-  name: string;
-  x: number;
-  y: number;
-  color: string;
-  size?: number;
+/** Dark on light colours such as yellow, white on all others. */
+function onColor(hex: string): string {
+  const n = parseInt(hex.slice(1), 16);
+  const [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255].map((v) => (v / 255) ** 2.2);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.55 ? "#1b1c26" : "#ffffff";
 }
 
-export function NodeIcon({ name, x, y, color, size = 20 }: Props) {
-  const cloud = CLOUD[name];
-  // Markup comes from the icon packages at build time, never from a file that was opened.
-  if (cloud) return <svg x={x} y={y} width={size} height={size} viewBox={cloud.viewBox} dangerouslySetInnerHTML={{ __html: cloud.body }} />;
-  const brand = BRANDS[name];
-  if (brand) {
-    return (
-      <svg x={x} y={y} width={size} height={size} viewBox="0 0 24 24">
-        <path d={brand.path} fill={color} />
-      </svg>
-    );
-  }
-  const Icon = GENERIC[name] ?? GENERIC.box;
-  return <Icon x={x} y={y} width={size} height={size} color={color} />;
-}
-
-/** The large tile of a service. Icons that bring their own colour fill it, others stand on a plain one. */
-export function CardIcon({ name, x, y, palette: p, color }: { name: string; x: number; y: number; palette: Palette; color?: string }) {
-  if (name.startsWith("aws-") && CLOUD[name]) {
+/** The icon of a resource type on a rounded square. */
+export function ResourceTile({ type, x, y, size }: { type: string; x: number; y: number; size: number }) {
+  const icon = resourceIcon(type);
+  const clip = useId();
+  const radius = size / 5;
+  if (icon.kind === "cloud") {
+    const { viewBox, body } = CLOUD[icon.name];
+    const inner = icon.full ? size : size * 0.72;
+    const at = (size - inner) / 2;
+    // Markup comes from the icon packages at build time, never from a file that was opened.
+    const drawing = <svg x={x + at} y={y + at} width={inner} height={inner} viewBox={viewBox} dangerouslySetInnerHTML={{ __html: body }} />;
+    if (!icon.full) return <g><rect x={x} y={y} width={size} height={size} rx={radius} fill="#eef3fb" />{drawing}</g>;
     return (
       <g>
-        <NodeIcon name={name} x={x} y={y} size={TILE} color={p.text} />
+        <clipPath id={clip}><rect x={x} y={y} width={size} height={size} rx={radius} /></clipPath>
+        <g clipPath={`url(#${clip})`}>{drawing}</g>
       </g>
     );
   }
-  const brand = BRANDS[name];
-  const paint = brand ? readable(`#${brand.hex}`, p) : (color ?? p.accent);
-  const inner = CLOUD[name] ? 40 : 36;
+  const ink = onColor(icon.color);
+  const inner = size * (icon.kind === "logo" ? 0.6 : 0.62);
+  const at = (size - inner) / 2;
   return (
     <g>
-      <rect x={x} y={y + 1.5} width={TILE} height={TILE} rx={10} fill={p.shadow} fillOpacity={0.06} />
-      <rect x={x} y={y} width={TILE} height={TILE} rx={10} fill={p.node} stroke={color ?? p.border} strokeWidth={1.4} />
-      <NodeIcon name={name} x={x + (TILE - inner) / 2} y={y + (TILE - inner) / 2} size={inner} color={paint} />
+      <rect x={x} y={y} width={size} height={size} rx={radius} fill={icon.color} />
+      {icon.kind === "logo" ? (
+        <svg x={x + at} y={y + at} width={inner} height={inner} viewBox="0 0 24 24"><path d={icon.path} fill={ink} /></svg>
+      ) : (
+        <icon.icon x={x + at} y={y + at} width={inner} height={inner} color={ink} strokeWidth={1.9} />
+      )}
     </g>
   );
 }

@@ -1,23 +1,31 @@
-import { Eye, Minus, Pencil, Plus, RefreshCw, type LucideIcon } from "lucide-react";
+import { ACTION, CURRENT } from "@/domain/diagram/actions";
 import type { Action } from "@/domain/terraform/types";
 import { cn } from "@/lib/utils";
 
-export const ACTION_ICON: Record<Action, LucideIcon | null> = { create: Plus, update: Pencil, replace: RefreshCw, delete: Minus, read: Eye, none: null };
-
 /** Whole class names, so that Tailwind finds them. */
 export const ACTION_TEXT: Record<Action, string> = {
-  create: "text-create", update: "text-update", replace: "text-replace", delete: "text-delete", read: "text-read", none: "text-muted-foreground",
+  create: "text-create", update: "text-update", replace: "text-replace", delete: "text-delete", read: "text-read", none: "text-none",
 };
-const SOFT: Record<Action, string> = {
-  create: "bg-create/12", update: "bg-update/12", replace: "bg-replace/12", delete: "bg-delete/12", read: "bg-read/12", none: "bg-muted",
+const WASH: Record<Action, string> = {
+  create: "bg-create-wash", update: "bg-update-wash", replace: "bg-replace-wash", delete: "bg-delete-wash", read: "bg-read-wash", none: "bg-none-wash",
 };
 
 /** A sign as well as a colour, for those who cannot tell the colours apart. */
-export function ActionMark({ action, className }: { action: Action; className?: string }) {
-  const Icon = ACTION_ICON[action];
+const Sign = ({ path }: { path: string }) => (
+  <svg viewBox="-6 -6 12 12" className="size-3 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={path} /></svg>
+);
+
+export const ActionMark = ({ action }: { action: Action }) => (
+  <span className={cn("inline-flex size-[19px] shrink-0 items-center justify-center rounded-[5px]", WASH[action], ACTION_TEXT[action])} title={ACTION[action].label}>
+    <Sign path={ACTION[action].sign} />
+  </span>
+);
+
+export function ActionPill({ action, kind }: { action: Action; kind: "plan" | "state" }) {
+  const { label, sign } = kind === "state" ? CURRENT : ACTION[action];
   return (
-    <span className={cn("inline-flex size-5 shrink-0 items-center justify-center rounded-md", SOFT[action], ACTION_TEXT[action], className)} aria-hidden>
-      {Icon ? <Icon className="size-3" strokeWidth={2.75} /> : <span className="size-1.5 rounded-full bg-current opacity-50" />}
+    <span className={cn("inline-flex h-[22px] shrink-0 items-center gap-1.5 rounded-[5px] px-1.5 text-xs font-semibold", WASH[action], ACTION_TEXT[action])}>
+      <Sign path={sign} /> {label}
     </span>
   );
 }

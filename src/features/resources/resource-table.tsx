@@ -8,12 +8,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { useFiltered, useSnapshot } from "@/hooks/use-resources";
 import { usePreview } from "@/stores/preview";
 import { columns } from "./columns";
-import { SearchBox } from "./sidebar";
 
 export function ResourceTable() {
   const data = useFiltered();
   const plan = useSnapshot().snapshot?.kind === "plan";
-  const { selected, select } = usePreview();
+  const { selected, set } = usePreview();
+  const select = (address: string) => set({ selected: address });
   const [sorting, setSorting] = useState<SortingState>([]);
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
@@ -27,15 +27,14 @@ export function ResourceTable() {
   });
   const rows = table.getRowModel().rows;
   const scroller = useRef<HTMLDivElement>(null);
-  const virtual = useVirtualizer({ count: rows.length, getScrollElement: () => scroller.current, estimateSize: () => 45, overscan: 12, measureElement: (el) => el.getBoundingClientRect().height });
+  const virtual = useVirtualizer({ count: rows.length, getScrollElement: () => scroller.current, estimateSize: () => 47, overscan: 12, measureElement: (el) => el.getBoundingClientRect().height });
   const items = virtual.getVirtualItems();
   const above = items[0]?.start ?? 0;
   const below = virtual.getTotalSize() - (items.at(-1)?.end ?? 0);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <SearchBox className="m-3 max-w-sm" />
-      <div ref={scroller} className="min-h-0 flex-1 overflow-auto border-t">
+    <div className="mx-5 mt-20 mb-5 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[10px] border bg-background">
+      <div ref={scroller} className="min-h-0 flex-1 overflow-auto">
         <Table>
           <TableHeader className="sticky top-0 z-10 bg-background">
             <TableRow>

@@ -1,7 +1,7 @@
 # TfPreview
 
 See a Terraform plan or state as an architecture diagram, with everything that will be created, updated,
-replaced or destroyed marked.
+replaced or destroyed marked. It works with every provider.
 
 ```bash
 npm install
@@ -21,6 +21,19 @@ Files are read in the browser. The app is a static site without a server, and no
 marks as sensitive are hidden, and so are arguments with names such as `password` or `token`. A secret under an ordinary
 name that nothing marks as sensitive is shown.
 
+The app opens with a sample. **Plan** and **State** in the sidebar switch between what will happen and what there is; the
+state of a plan is the one it was made from, until you import another.
+
+## Icons
+
+1. AWS, Azure, Google Cloud and Kubernetes resources have the vendor's own icon.
+2. Resources of about 90 other providers (Cloudflare, Datadog, DigitalOcean, GitHub, MongoDB Atlas, …) have the
+   provider's logo, from the open-source [Simple Icons](https://simpleicons.org).
+3. Anything else has an icon for its kind, such as a database, a network or a key.
+
+To add a provider, add a line to `domain/icons/providers.ts`. To give a type its own icon, add one to
+`domain/terraform/catalog.ts`.
+
 ## How it works
 
 ```
@@ -29,7 +42,8 @@ file ──domain/terraform──▶ Snapshot ──domain/diagram──▶ Diag
 
 - `domain/terraform` reads each format into one model: resources, actions, changed arguments, references.
 - `domain/diagram/build.ts` decides what is drawn. Policies, rules and attachments are left out, and connections are
-  followed through them. Whatever is destroyed or replaced is always drawn, and the toolbar counts what is hidden.
+  followed through them. Whatever is destroyed or replaced is always drawn, and a button shows how many
+  changes are hidden.
 - `stores/preview.ts` (Zustand) holds the open file, the selection and the filters. TanStack Query runs the layout,
   TanStack Table and Virtual the lists. The components in `components/ui` are shadcn/ui.
 - Layout, icons and the resource catalog come from [md2arch](https://github.com/moovendhan-v/md2arcch). For the terms of the
@@ -41,3 +55,4 @@ file ──domain/terraform──▶ Snapshot ──domain/diagram──▶ Diag
 
 `public/samples` and the test fixtures come from a real Terraform run with the AWS provider against
 [moto](https://github.com/getmoto/moto), a local imitation of AWS. The accounts and passwords in them are not real.
+`mixed.plan.json`, with twelve providers, was written by hand to test icons and connections.

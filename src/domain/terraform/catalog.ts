@@ -1,4 +1,4 @@
-/** First match wins: resource type pattern to icon. */
+/** First match wins: resource type pattern to vendor icon. Other providers are in domain/icons/providers.ts. */
 export const ICONS: [RegExp, string][] = (
   [
     ["^aws_lambda", "aws-lambda"], ["^aws_(api_gateway|apigatewayv2)", "aws-api-gateway"], ["^aws_appsync", "aws-appsync"],
@@ -29,7 +29,12 @@ export const ICONS: [RegExp, string][] = (
     ["^azurerm_(cdn_)?frontdoor", "azure-front-door"], ["^azurerm_cdn", "azure-cdn"], ["^azurerm_(private_)?dns", "azure-dns"],
     ["^azurerm_monitor", "azure-monitor"], ["^azurerm_application_insights", "azure-app-insights"], ["^azurerm_resource_group", "azure-resource-group"],
     ["^azurerm_cognitive", "azure-openai"], ["^azurerm_static", "azure-static-web-apps"], ["^azurerm_log_analytics", "azure-log-analytics"],
-    ["^azurerm_firewall", "azure-firewall"], ["^kubernetes_", "kubernetes"], ["^cloudflare_", "cloudflare"],
+    ["^azurerm_firewall", "azure-firewall"], ["^kubernetes_deployment", "k8s-deployment"], ["^kubernetes_stateful_set", "k8s-statefulset"],
+    ["^kubernetes_daemon_?set", "k8s-daemonset"], ["^kubernetes_job", "k8s-job"], ["^kubernetes_cron_job", "k8s-cronjob"],
+    ["^kubernetes_service_account", "k8s-serviceaccount"], ["^kubernetes_service", "k8s-service"], ["^kubernetes_ingress", "k8s-ingress"],
+    ["^kubernetes_config_map", "k8s-configmap"], ["^kubernetes_secret", "k8s-secret"], ["^kubernetes_persistent_volume_claim", "k8s-pvc"],
+    ["^kubernetes_persistent_volume", "k8s-pv"], ["^kubernetes_horizontal_pod_autoscaler", "k8s-hpa"], ["^kubernetes_namespace", "k8s-namespace"],
+    ["^kubernetes_(pod|replica|manifest)", "k8s-pod"],
   ] as const
 ).map(([pattern, icon]) => [new RegExp(pattern), icon]);
 
@@ -38,10 +43,10 @@ export const KEPT = /^(aws_cloudwatch_event_rule|aws_wafv2?_web_acl|aws_waf(regi
 
 /** Supporting resources that would bury the picture. */
 export const NOISE =
-  /^(random_|null_|local_|time_|tls_|archive_|template_)|_(policy|policy_attachment|role_policy|role_assignment|iam_member|iam_binding|permission|association|route|route_table|rule|log_group|log_stream|public_access_block|versioning|server_side_encryption_configuration|lifecycle_configuration|ownership_controls|acl|cors_configuration|parameter_group|subnet_group|alias|version|stage|deployment|method|method_response|integration_response|resource|route_response)$|^aws_iam_(role|instance_profile)$|^aws_security_group|^azurerm_network_security|^google_project_(service|iam)/;
+  /^(random_|null_|local_|time_|tls_|archive_|template_)|_(policy|policy_attachment|role_policy|role_assignment|iam_member|iam_binding|permission|association|route|route_table|rule|log_group|log_stream|public_access_block|versioning|server_side_encryption_configuration|lifecycle_configuration|ownership_controls|acl|cors_configuration|parameter_group|subnet_group|alias|version|stage|deployment|method|method_response|integration_response|resource|route_response)$|^aws_iam_(role|instance_profile)$|^aws_security_group|^azurerm_network_security|^google_project_(service|iam)|^kubernetes_(role|role_binding|cluster_role|cluster_role_binding|service_account|limit_range|resource_quota)(_v\d+)?$|^github_(team_|branch_|repository_(collaborator|file|webhook|ruleset))/;
 
 /** Resources that hold others: VPCs, subnets and the like become groups. */
-export const CONTAINERS = /^(aws_vpc|aws_subnet|azurerm_resource_group|azurerm_virtual_network|azurerm_subnet|google_compute_network|google_compute_subnetwork)$/;
+export const CONTAINERS = /^(aws_vpc|aws_subnet|azurerm_resource_group|azurerm_virtual_network|azurerm_subnet|aws_default_vpc|aws_default_subnet|google_compute_network|google_compute_subnetwork|kubernetes_namespace(_v\d+)?|digitalocean_vpc|hcloud_network|linode_vpc|vultr_vpc2?|openstack_networking_(network|subnet)_v2|oci_core_(vcn|virtual_network|subnet)|alicloud_(vpc|vswitch)|ibm_is_(vpc|subnet)|yandex_vpc_(network|subnet)|tencentcloud_(vpc|subnet)|scaleway_vpc(_private_network)?|exoscale_private_network|civo_network)$/;
 
 /** Hidden resources that join two others: the arguments naming the source and the target. */
 export const CONNECTORS: Record<string, [from: string, to: string]> = {
@@ -64,7 +69,5 @@ export const CONNECTORS: Record<string, [from: string, to: string]> = {
 /** Hidden resources whose references pass to whoever refers to them. */
 export const FOLDED = /^(aws_ecs_task_definition|aws_(lb|alb)_target_group|aws_launch_(template|configuration)|azurerm_network_interface|aws_s3_object|aws_s3_bucket_object)$/;
 
-export const iconOf = (type: string) => ICONS.find(([pattern]) => pattern.test(type))?.[1] ?? "terraform";
-
 /** `aws_lb_target_group` to `lb target group`. */
-export const typeName = (type: string) => type.replace(/^(aws|google|azurerm|cloudflare|kubernetes)_/, "").replaceAll("_", " ");
+export const typeName = (type: string) => type.replace(/^[a-z0-9-]+_/, "").replaceAll("_", " ");

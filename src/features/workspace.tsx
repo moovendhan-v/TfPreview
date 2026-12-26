@@ -1,72 +1,96 @@
 "use client";
 
-import { FolderOpen, TriangleAlert, X } from "lucide-react";
-import { useRef } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { FileText, List, Menu, Network, TriangleAlert, Upload, Variable } from "lucide-react";
+import { useEffect } from "react";
 import { AttributeList } from "@/components/attribute-list";
+import { Float, FloatButton } from "@/components/float";
 import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useOpenFile } from "@/hooks/use-open-file";
-import { usePreview, type View } from "@/stores/preview";
+import { useFile, usePreview, type View } from "@/stores/preview";
 import { DiagramView } from "./diagram/canvas";
+import { HelpDialog } from "./help-dialog";
+import { ImportDialog } from "./import-dialog";
 import { Inspector } from "./inspector/inspector";
 import { ResourceTable } from "./resources/resource-table";
 import { Sidebar } from "./resources/sidebar";
-import { Summary } from "./summary/summary";
+
+const VIEWS: [View, string, typeof List][] = [["architecture", "Architecture", Network], ["list", "List", List], ["outputs", "Outputs", Variable]];
 
 export function Workspace() {
-  const { snapshot, name, view, set, close, error, fail } = usePreview();
+  const { files, view, sidebar, set, open } = usePreview();
+  const file = useFile();
   const { openFile, dragging } = useOpenFile();
-  const picker = useRef<HTMLInputElement>(null);
-  if (!snapshot) return null;
+  // Something to look at from the start, until a file is opened.
+  const sample = useQuery({
+    queryKey: ["sample"],
+    queryFn: async () => {
+      const res = await fetch("/samples/sample.plan.json");
+      if (!res.ok) throw new Error("The sample could not be loaded.");
+      return res.text();
+    },
+    enabled: !files.plan && !files.state,
+  });
+  const openSample = async () => {
+    const text = sample.data ?? (await sample.refetch()).data;
+    if (text) open(text, "sample.plan.json", true);
+  };
+  useEffect(() => {
+    const now = usePreview.getState().files;
+    if (sample.data && !now.plan && !now.state) open(sample.data, "sample.plan.json", true);
+  }, [sample.data, open]);
+
+  const snapshot = file?.snapshot;
+  const notes = snapshot ? [...snapshot.warnings, ...(snapshot.drift.length ? [`Changed outside of Terraform: ${snapshot.drift.slice(0, 4).join(", ")}${snapshot.drift.length > 4 ? ` and ${snapshot.drift.length - 4} more` : ""}`] : [])] : [];
+
   return (
     <div className="flex h-dvh flex-col">
-      <header className="flex h-14 shrink-0 items-center gap-2.5 border-b px-4">
-        <button type="button" onClick={close} aria-label="Back to the start" className="rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"><Logo /></button>
-        <span className="hidden min-w-0 truncate text-sm font-medium sm:inline">{name}</span>
-        <Badge variant="secondary" className="hidden sm:inline-flex">{snapshot.kind === "plan" ? "Plan" : "State"}</Badge>
-        {snapshot.terraformVersion && <span className="hidden text-xs text-muted-foreground lg:inline">Terraform {snapshot.terraformVersion}</span>}
+      <header className="flex h-[66px] shrink-0 items-center gap-3 border-b px-3 sm:px-5">
+        <Button variant="ghost" size="icon" className="lg:hidden" aria-label="Resources" aria-expanded={sidebar} onClick={() => set({ sidebar: !sidebar })}><Menu /></Button>
+        <Logo />
+        <h1 className="text-lg font-bold tracking-tight whitespace-nowrap">TF Preview</h1>
+        {file && (
+          <div className="hidden min-w-0 items-center gap-2.5 text-sm md:flex">
+            <span className="mx-1 text-border">/</span>
+            <FileText className="size-4 shrink-0" />
+            <span className="truncate">{file.name}</span>
+            {file.sample && <Badge variant="outline" className="rounded-md font-normal text-muted-foreground">Sample</Badge>}
+            {snapshot?.terraformVersion && <span className="text-xs whitespace-nowrap text-muted-foreground">Terraform {snapshot.terraformVersion}</span>}
+          </div>
+        )}
         <span className="flex-1" />
-        <Tabs value={view} onValueChange={(v) => set({ view: v as View })}>
-          <TabsList>
-            <TabsTrigger value="diagram">Diagram</TabsTrigger>
-            <TabsTrigger value="resources">Resources</TabsTrigger>
-            {snapshot.outputs.length > 0 && <TabsTrigger value="outputs">Outputs</TabsTrigger>}
-          </TabsList>
-        </Tabs>
-        <span className="hidden flex-1 md:block" />
-        <Button variant="outline" onClick={() => picker.current?.click()} aria-label="Open another file"><FolderOpen /> <span className="hidden sm:inline">Open</span></Button>
-        <span className="hidden sm:block"><ThemeToggle /></span>
-        <input
-          ref={picker}
-          type="file"
-          hidden
-          accept=".json,.tfstate,.backup,.txt,.log"
-          onChange={(e) => {
-            if (e.target.files?.[0]) void openFile(e.target.files[0]);
-            e.target.value = "";
-          }}
-        />
+        <ThemeToggle />
+        <HelpDialog />
+        <Button className="h-9 px-3.5" onClick={() => set({ importing: true, error: null })} aria-label="Import file"><Upload /> <span className="hidden sm:inline">Import file</span></Button>
       </header>
-      {error && (
-        <p role="alert" className="flex items-center gap-2 border-b bg-destructive/10 px-4 py-2 text-sm text-destructive">
-          <TriangleAlert className="size-4 shrink-0" /> <span className="flex-1">{error}</span>
-          <Button variant="ghost" size="icon-sm" aria-label="Dismiss" onClick={() => fail(null)}><X /></Button>
-        </p>
-      )}
-      <Summary />
       <div className="relative flex min-h-0 flex-1">
-        {view === "diagram" && <Sidebar />}
-        <main className="flex min-w-0 flex-1 flex-col">
-          {view === "diagram" && <DiagramView />}
-          {view === "resources" && <ResourceTable />}
-          {view === "outputs" && <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6"><div className="max-w-2xl"><AttributeList attributes={snapshot.outputs} /></div></div>}
+        <Sidebar />
+        {sidebar && <button type="button" aria-label="Close the list" className="absolute inset-0 z-20 bg-black/20 lg:hidden" onClick={() => set({ sidebar: false })} />}
+        <main className="flex min-w-0 flex-1 flex-col bg-canvas">
+          {notes.map((n) => (
+            <p key={n} className="flex items-start gap-2 border-b bg-replace-wash px-5 py-2 text-[13px]"><TriangleAlert className="mt-0.5 size-4 shrink-0 text-replace" /> <span className="min-w-0 break-words">{n}</span></p>
+          ))}
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            {!file && <p className="m-auto p-6 text-sm text-muted-foreground">{sample.error ? "Import a plan or a state to begin." : "Loading…"}</p>}
+            {file && view === "architecture" && <DiagramView />}
+            {file && view === "list" && <ResourceTable />}
+            {file && view === "outputs" && <div className="mx-5 mt-20 mb-5 min-h-0 flex-1 overflow-y-auto rounded-[10px] border bg-background p-5"><AttributeList attributes={file.snapshot.outputs} /></div>}
+            {file && (
+              <Float role="group" aria-label="View" className="absolute top-5 left-5">
+                {VIEWS.filter(([v]) => v !== "outputs" || file.snapshot.outputs.length).map(([value, name, Icon]) => (
+                  <FloatButton key={value} aria-pressed={view === value} onClick={() => set({ view: value })}><Icon /> {name}</FloatButton>
+                ))}
+              </Float>
+            )}
+          </div>
         </main>
-        {view !== "outputs" && <Inspector />}
+        {file && view !== "outputs" && <Inspector />}
       </div>
-      {dragging && <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center border-4 border-primary bg-background/80 text-lg font-medium">Drop it to open</div>}
+      <ImportDialog openFile={(f) => void openFile(f)} onSample={() => void openSample()} />
+      {dragging && <div className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center border-4 border-primary bg-background/80 text-lg font-medium">Drop it to open</div>}
     </div>
   );
 }

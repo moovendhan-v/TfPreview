@@ -1,0 +1,598 @@
+{
+ "format_version": "1.2",
+ "terraform_version": "1.17.3",
+ "resource_changes": [
+  {
+   "address": "cloudflare_record.www",
+   "mode": "managed",
+   "type": "cloudflare_record",
+   "name": "www",
+   "provider_name": "registry.terraform.io/example/cloudflare",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "id": "www-1234",
+     "name": "www"
+    },
+    "after": {
+     "name": "www-2",
+     "id": "www-1234"
+    }
+   }
+  },
+  {
+   "address": "digitalocean_vpc.main",
+   "mode": "managed",
+   "type": "digitalocean_vpc",
+   "name": "main",
+   "provider_name": "registry.terraform.io/example/digitalocean",
+   "change": {
+    "actions": [
+     "no-op"
+    ],
+    "before": {
+     "id": "main-1234",
+     "name": "main"
+    },
+    "after": {
+     "name": "main",
+     "id": "main-1234"
+    }
+   }
+  },
+  {
+   "address": "digitalocean_loadbalancer.web",
+   "mode": "managed",
+   "type": "digitalocean_loadbalancer",
+   "name": "web",
+   "provider_name": "registry.terraform.io/example/digitalocean",
+   "change": {
+    "actions": [
+     "no-op"
+    ],
+    "before": {
+     "id": "web-1234",
+     "name": "web"
+    },
+    "after": {
+     "name": "web",
+     "id": "web-1234"
+    }
+   }
+  },
+  {
+   "address": "digitalocean_droplet.web",
+   "mode": "managed",
+   "type": "digitalocean_droplet",
+   "name": "web",
+   "provider_name": "registry.terraform.io/example/digitalocean",
+   "change": {
+    "actions": [
+     "delete",
+     "create"
+    ],
+    "before": {
+     "id": "web-1234",
+     "name": "web"
+    },
+    "after": {
+     "name": "web",
+     "id": "web-1234"
+    }
+   }
+  },
+  {
+   "address": "google_container_cluster.main",
+   "mode": "managed",
+   "type": "google_container_cluster",
+   "name": "main",
+   "provider_name": "registry.terraform.io/example/google",
+   "change": {
+    "actions": [
+     "no-op"
+    ],
+    "before": {
+     "id": "main-1234",
+     "name": "main"
+    },
+    "after": {
+     "name": "main",
+     "id": "main-1234"
+    }
+   }
+  },
+  {
+   "address": "google_sql_database_instance.main",
+   "mode": "managed",
+   "type": "google_sql_database_instance",
+   "name": "main",
+   "provider_name": "registry.terraform.io/example/google",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "id": "main-1234",
+     "name": "main"
+    },
+    "after": {
+     "name": "main-2",
+     "id": "main-1234"
+    }
+   }
+  },
+  {
+   "address": "google_storage_bucket.media",
+   "mode": "managed",
+   "type": "google_storage_bucket",
+   "name": "media",
+   "provider_name": "registry.terraform.io/example/google",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "name": "media"
+    }
+   }
+  },
+  {
+   "address": "kubernetes_namespace.shop",
+   "mode": "managed",
+   "type": "kubernetes_namespace",
+   "name": "shop",
+   "provider_name": "registry.terraform.io/example/kubernetes",
+   "change": {
+    "actions": [
+     "no-op"
+    ],
+    "before": {
+     "id": "shop-1234",
+     "name": "shop"
+    },
+    "after": {
+     "name": "shop",
+     "id": "shop-1234"
+    }
+   }
+  },
+  {
+   "address": "helm_release.api",
+   "mode": "managed",
+   "type": "helm_release",
+   "name": "api",
+   "provider_name": "registry.terraform.io/example/helm",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "id": "api-1234",
+     "name": "api"
+    },
+    "after": {
+     "name": "api-2",
+     "id": "api-1234"
+    }
+   }
+  },
+  {
+   "address": "kubernetes_deployment.worker",
+   "mode": "managed",
+   "type": "kubernetes_deployment",
+   "name": "worker",
+   "provider_name": "registry.terraform.io/example/kubernetes",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "name": "worker"
+    }
+   }
+  },
+  {
+   "address": "azurerm_resource_group.main",
+   "mode": "managed",
+   "type": "azurerm_resource_group",
+   "name": "main",
+   "provider_name": "registry.terraform.io/example/azurerm",
+   "change": {
+    "actions": [
+     "no-op"
+    ],
+    "before": {
+     "id": "main-1234",
+     "name": "main"
+    },
+    "after": {
+     "name": "main",
+     "id": "main-1234"
+    }
+   }
+  },
+  {
+   "address": "azurerm_linux_function_app.reports",
+   "mode": "managed",
+   "type": "azurerm_linux_function_app",
+   "name": "reports",
+   "provider_name": "registry.terraform.io/example/azurerm",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "name": "reports"
+    }
+   }
+  },
+  {
+   "address": "azurerm_storage_account.reports",
+   "mode": "managed",
+   "type": "azurerm_storage_account",
+   "name": "reports",
+   "provider_name": "registry.terraform.io/example/azurerm",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "name": "reports"
+    }
+   }
+  },
+  {
+   "address": "mongodbatlas_cluster.events",
+   "mode": "managed",
+   "type": "mongodbatlas_cluster",
+   "name": "events",
+   "provider_name": "registry.terraform.io/example/mongodbatlas",
+   "change": {
+    "actions": [
+     "delete"
+    ],
+    "before": {
+     "id": "events-1234",
+     "name": "events"
+    },
+    "after": null
+   }
+  },
+  {
+   "address": "datadog_monitor.latency",
+   "mode": "managed",
+   "type": "datadog_monitor",
+   "name": "latency",
+   "provider_name": "registry.terraform.io/example/datadog",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "name": "latency"
+    }
+   }
+  },
+  {
+   "address": "github_repository.shop",
+   "mode": "managed",
+   "type": "github_repository",
+   "name": "shop",
+   "provider_name": "registry.terraform.io/example/github",
+   "change": {
+    "actions": [
+     "no-op"
+    ],
+    "before": {
+     "id": "shop-1234",
+     "name": "shop"
+    },
+    "after": {
+     "name": "shop",
+     "id": "shop-1234"
+    }
+   }
+  },
+  {
+   "address": "vault_mount.kv",
+   "mode": "managed",
+   "type": "vault_mount",
+   "name": "kv",
+   "provider_name": "registry.terraform.io/example/vault",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "name": "kv"
+    }
+   }
+  },
+  {
+   "address": "oci_objectstorage_bucket.backup",
+   "mode": "managed",
+   "type": "oci_objectstorage_bucket",
+   "name": "backup",
+   "provider_name": "registry.terraform.io/example/oci",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "name": "backup"
+    }
+   }
+  },
+  {
+   "address": "pagerduty_service.shop",
+   "mode": "managed",
+   "type": "pagerduty_service",
+   "name": "shop",
+   "provider_name": "registry.terraform.io/example/pagerduty",
+   "change": {
+    "actions": [
+     "update"
+    ],
+    "before": {
+     "id": "shop-1234",
+     "name": "shop"
+    },
+    "after": {
+     "name": "shop-2",
+     "id": "shop-1234"
+    }
+   }
+  },
+  {
+   "address": "random_password.db",
+   "mode": "managed",
+   "type": "random_password",
+   "name": "db",
+   "provider_name": "registry.terraform.io/example/random",
+   "change": {
+    "actions": [
+     "create"
+    ],
+    "before": null,
+    "after": {
+     "name": "db"
+    }
+   }
+  }
+ ],
+ "configuration": {
+  "root_module": {
+   "resources": [
+    {
+     "address": "cloudflare_record.www",
+     "mode": "managed",
+     "type": "cloudflare_record",
+     "name": "www",
+     "expressions": {
+      "arg0": {
+       "references": [
+        "digitalocean_loadbalancer.web.ip",
+        "digitalocean_loadbalancer.web"
+       ]
+      }
+     }
+    },
+    {
+     "address": "digitalocean_vpc.main",
+     "mode": "managed",
+     "type": "digitalocean_vpc",
+     "name": "main",
+     "expressions": {}
+    },
+    {
+     "address": "digitalocean_loadbalancer.web",
+     "mode": "managed",
+     "type": "digitalocean_loadbalancer",
+     "name": "web",
+     "expressions": {
+      "arg0": {
+       "references": [
+        "digitalocean_vpc.main.id",
+        "digitalocean_vpc.main"
+       ]
+      },
+      "arg1": {
+       "references": [
+        "digitalocean_droplet.web.id",
+        "digitalocean_droplet.web"
+       ]
+      }
+     }
+    },
+    {
+     "address": "digitalocean_droplet.web",
+     "mode": "managed",
+     "type": "digitalocean_droplet",
+     "name": "web",
+     "expressions": {
+      "arg0": {
+       "references": [
+        "digitalocean_vpc.main.id",
+        "digitalocean_vpc.main"
+       ]
+      }
+     }
+    },
+    {
+     "address": "google_container_cluster.main",
+     "mode": "managed",
+     "type": "google_container_cluster",
+     "name": "main",
+     "expressions": {}
+    },
+    {
+     "address": "google_sql_database_instance.main",
+     "mode": "managed",
+     "type": "google_sql_database_instance",
+     "name": "main",
+     "expressions": {}
+    },
+    {
+     "address": "google_storage_bucket.media",
+     "mode": "managed",
+     "type": "google_storage_bucket",
+     "name": "media",
+     "expressions": {}
+    },
+    {
+     "address": "kubernetes_namespace.shop",
+     "mode": "managed",
+     "type": "kubernetes_namespace",
+     "name": "shop",
+     "expressions": {
+      "arg0": {
+       "references": [
+        "google_container_cluster.main.endpoint",
+        "google_container_cluster.main"
+       ]
+      }
+     }
+    },
+    {
+     "address": "helm_release.api",
+     "mode": "managed",
+     "type": "helm_release",
+     "name": "api",
+     "expressions": {
+      "arg0": {
+       "references": [
+        "kubernetes_namespace.shop.metadata",
+        "kubernetes_namespace.shop"
+       ]
+      },
+      "arg1": {
+       "references": [
+        "google_sql_database_instance.main.connection_name",
+        "google_sql_database_instance.main"
+       ]
+      }
+     }
+    },
+    {
+     "address": "kubernetes_deployment.worker",
+     "mode": "managed",
+     "type": "kubernetes_deployment",
+     "name": "worker",
+     "expressions": {
+      "arg0": {
+       "references": [
+        "kubernetes_namespace.shop.metadata",
+        "kubernetes_namespace.shop"
+       ]
+      },
+      "arg1": {
+       "references": [
+        "google_storage_bucket.media.name",
+        "google_storage_bucket.media"
+       ]
+      }
+     }
+    },
+    {
+     "address": "azurerm_resource_group.main",
+     "mode": "managed",
+     "type": "azurerm_resource_group",
+     "name": "main",
+     "expressions": {}
+    },
+    {
+     "address": "azurerm_linux_function_app.reports",
+     "mode": "managed",
+     "type": "azurerm_linux_function_app",
+     "name": "reports",
+     "expressions": {
+      "arg0": {
+       "references": [
+        "azurerm_resource_group.main.name",
+        "azurerm_resource_group.main"
+       ]
+      },
+      "arg1": {
+       "references": [
+        "azurerm_storage_account.reports.name",
+        "azurerm_storage_account.reports"
+       ]
+      }
+     }
+    },
+    {
+     "address": "azurerm_storage_account.reports",
+     "mode": "managed",
+     "type": "azurerm_storage_account",
+     "name": "reports",
+     "expressions": {
+      "arg0": {
+       "references": [
+        "azurerm_resource_group.main.name",
+        "azurerm_resource_group.main"
+       ]
+      }
+     }
+    },
+    {
+     "address": "datadog_monitor.latency",
+     "mode": "managed",
+     "type": "datadog_monitor",
+     "name": "latency",
+     "expressions": {
+      "arg0": {
+       "references": [
+        "helm_release.api.name",
+        "helm_release.api"
+       ]
+      }
+     }
+    },
+    {
+     "address": "github_repository.shop",
+     "mode": "managed",
+     "type": "github_repository",
+     "name": "shop",
+     "expressions": {}
+    },
+    {
+     "address": "vault_mount.kv",
+     "mode": "managed",
+     "type": "vault_mount",
+     "name": "kv",
+     "expressions": {}
+    },
+    {
+     "address": "oci_objectstorage_bucket.backup",
+     "mode": "managed",
+     "type": "oci_objectstorage_bucket",
+     "name": "backup",
+     "expressions": {}
+    },
+    {
+     "address": "pagerduty_service.shop",
+     "mode": "managed",
+     "type": "pagerduty_service",
+     "name": "shop",
+     "expressions": {}
+    },
+    {
+     "address": "random_password.db",
+     "mode": "managed",
+     "type": "random_password",
+     "name": "db",
+     "expressions": {}
+    }
+   ]
+  }
+ }
+}

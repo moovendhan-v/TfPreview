@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildPicture } from "@/domain/diagram/build";
-import { layoutPicture } from "@/domain/diagram/layout";
+import { layoutGraph } from "@/domain/layout/graph";
 import { parseAddress } from "@/domain/terraform/address";
 import { readTerraform } from "@/domain/terraform/read";
 import type { Snapshot } from "@/domain/terraform/types";
@@ -10,8 +10,8 @@ import { compare, SECRET, UNKNOWN } from "@/domain/terraform/values";
 
 /** Written by a real Terraform run; see README. */
 const file = (name: string) => readFileSync(path.resolve(import.meta.dirname, name), "utf8");
-const plan = readTerraform(file("../../../public/samples/plan.json"));
-const state = readTerraform(file("../../../public/samples/state.json"));
+const plan = readTerraform(file("../../../public/samples/sample.plan.json"));
+const state = readTerraform(file("fixtures/state.json"));
 const raw = readTerraform(file("fixtures/shop.tfstate"));
 const text = readTerraform(file("fixtures/plan.txt"));
 
@@ -111,7 +111,7 @@ describe("picture", () => {
   it("lays out many resources", async () => {
     const block = (i: number) => ({ address: `aws_sqs_queue.q${i}`, mode: "managed", type: "aws_sqs_queue", name: `q${i}`, change: { actions: ["create"], after: { name: `q${i}` } } });
     const big = readTerraform(JSON.stringify({ format_version: "1.2", resource_changes: Array.from({ length: 200 }, (_, i) => block(i)), configuration: { root_module: { resources: Array.from({ length: 200 }, (_, i) => ({ address: `aws_sqs_queue.q${i}`, expressions: i ? { redrive_policy: { references: [`aws_sqs_queue.q${i >> 1}`] } } : {} })) } } }));
-    const scene = await layoutPicture(buildPicture(big, { grouping: "network", supporting: false, unchanged: true }));
+    const scene = await layoutGraph(buildPicture(big, { grouping: "network", supporting: false, unchanged: true }).diagram);
     expect(scene.nodes).toHaveLength(200);
     expect(scene.edges).toHaveLength(199);
   });

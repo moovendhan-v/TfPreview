@@ -54,4 +54,6 @@ export interface Snapshot {
   /** Resources changed outside of Terraform since the last run. */
   drift: string[];
   warnings: string[];
+  /** A plan also says what there was before it. */
+  prior?: Snapshot;
 }

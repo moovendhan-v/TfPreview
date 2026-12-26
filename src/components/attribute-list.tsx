@@ -2,7 +2,7 @@ import type { AttributeChange } from "@/domain/terraform/types";
 import { cn } from "@/lib/utils";
 
 const Value = ({ text, tone, sign }: { text: string; tone: string; sign?: string }) => (
-  <span className={cn("flex gap-2 rounded px-1.5 py-0.5 font-mono text-xs", tone)}>
+  <span className={cn("flex gap-2 rounded-md px-2 py-1 font-mono text-xs", tone)}>
     {sign && <span aria-hidden className="select-none">{sign}</span>}
     <span className="min-w-0 break-all whitespace-pre-wrap">{text}</span>
   </span>
@@ -20,11 +20,11 @@ export function AttributeList({ attributes }: { attributes: AttributeChange[] })
           </dt>
           <dd className="mt-1 space-y-0.5">
             {a.kind === "same" ? (
-              <Value text={a.before ?? ""} tone="bg-muted/60" />
+              <Value text={a.before ?? ""} tone="bg-muted" />
             ) : (
               <>
-                {a.before !== undefined && <Value sign="−" text={a.before} tone="bg-delete/10 text-delete" />}
-                {a.after !== undefined && <Value sign="+" text={a.after} tone="bg-create/10 text-create" />}
+                {a.before !== undefined && <Value sign="−" text={a.before} tone="bg-delete-wash text-delete" />}
+                {a.after !== undefined && <Value sign="+" text={a.after} tone="bg-create-wash text-create" />}
               </>
             )}
           </dd>

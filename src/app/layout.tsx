@@ -4,7 +4,7 @@ import { Providers } from "./providers";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "TfPreview",
+  title: "TF Preview",
   description: "See what a Terraform plan will create, change and destroy, as an architecture diagram.",
 };
 

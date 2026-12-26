@@ -1,21 +1,24 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Download, Layers, Maximize, Minus, Network, Plus } from "lucide-react";
+import { Download, Maximize, Minus, Plus, SlidersHorizontal, TriangleAlert } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useEffect, useMemo, useRef, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { useTween } from "@/components/diagram/use-tween";
 import { useView } from "@/components/diagram/use-view";
-import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Switch } from "@/components/ui/switch";
-import { buildPicture, isSupporting, type Picture } from "@/domain/diagram/build";
-import { layoutPicture } from "@/domain/diagram/layout";
+import { Float, FloatButton } from "@/components/float";
+import {
+  DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { buildPicture, isSupporting, type Grouping, type Picture } from "@/domain/diagram/build";
+import { prefixOf } from "@/domain/icons/providers";
+import { layoutGraph } from "@/domain/layout/graph";
 import type { Scene } from "@/domain/layout/types";
 import { PALETTES } from "@/domain/render/palette";
 import { useFiltered, useSnapshot } from "@/hooks/use-resources";
 import { download, toPng, toSvg } from "@/lib/export";
-import { usePreview } from "@/stores/preview";
+import { useFile, usePreview } from "@/stores/preview";
+import { Minimap } from "./minimap";
 import { PreviewScene } from "./scene";
 
 export function DiagramView() {
@@ -24,75 +27,92 @@ export function DiagramView() {
   const picture = useMemo(() => snapshot && buildPicture(snapshot, { grouping, supporting, unchanged }), [snapshot, grouping, supporting, unchanged]);
   const drawing = useQuery({
     queryKey: ["layout", version, grouping, supporting, unchanged],
-    queryFn: async () => ({ picture: picture!, scene: await layoutPicture(picture!) }),
+    queryFn: async () => ({ version, picture: picture!, scene: await layoutGraph(picture!.diagram) }),
     enabled: !!picture,
     placeholderData: keepPreviousData,
     gcTime: 60_000,
   });
   const empty = picture && !picture.diagram.nodes.length && !picture.diagram.groups.length;
+  const message = empty
+    ? snapshot!.resources.length ? "Nothing here changes. Turn on unchanged resources under Options." : "There are no resources in this file."
+    : drawing.error ? `This could not be drawn: ${drawing.error.message}` : !drawing.data || drawing.data.version !== version ? "Drawing…" : null;
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col">
-      <Toolbar picture={picture} />
-      {empty ? (
-        <p className="m-auto max-w-sm p-6 text-center text-sm text-muted-foreground">
-          {snapshot!.resources.length ? "Nothing to draw with these settings. Turn on unchanged or supporting resources above." : "There are no resources in this file."}
-        </p>
-      ) : drawing.data ? (
-        <Canvas key={version} {...drawing.data} />
-      ) : (
-        <p className="m-auto text-sm text-muted-foreground">{drawing.error ? `This could not be drawn: ${drawing.error.message}` : "Drawing…"}</p>
-      )}
+    <div className="relative min-h-0 flex-1">
+      {message ? <p className="absolute inset-0 flex items-center justify-center p-8 text-center text-sm text-muted-foreground">{message}</p> : <Canvas key={version} {...drawing.data!} />}
+      <Options picture={picture} />
     </div>
   );
 }
 
-function Toolbar({ picture }: { picture: Picture | null }) {
+function Options({ picture }: { picture: Picture | null }) {
   const { grouping, supporting, unchanged, set } = usePreview();
   const { snapshot, resources } = useSnapshot();
-  const modules = resources.some((r) => r.module);
+  const groupings: [Grouping, string][] = [["network", "Network"]];
+  if (resources.some((r) => r.module)) groupings.push(["module", "Module"]);
+  if (new Set(resources.map((r) => prefixOf(r.type))).size > 1) groupings.push(["provider", "Provider"]);
+  const stay = (e: Event) => e.preventDefault();
+  const missing = picture && !supporting ? picture.hidden.changed : 0;
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b px-4 py-2 text-sm">
-      {modules && (
-        <div role="group" aria-label="Group by" className="flex rounded-lg bg-muted p-0.5">
-          {([["network", "Network", Network], ["module", "Module", Layers]] as const).map(([value, name, Icon]) => (
-            <Button key={value} size="sm" variant="ghost" aria-pressed={grouping === value} className="aria-pressed:bg-background aria-pressed:shadow-sm dark:aria-pressed:bg-input" onClick={() => set({ grouping: value })}>
-              <Icon /> {name}
-            </Button>
-          ))}
-        </div>
+    <div className="absolute top-[72px] left-5 flex gap-2 sm:top-5 sm:right-[132px] sm:left-auto">
+      {missing > 0 && (
+        <Float className="border-replace/40">
+          <FloatButton onClick={() => set({ supporting: true })} title="Policies, rules, attachments and other supporting resources are not drawn">
+            <TriangleAlert className="text-replace" /> Show {missing} hidden {missing === 1 ? "change" : "changes"}
+          </FloatButton>
+        </Float>
       )}
-      {snapshot?.kind === "plan" && resources.some((r) => r.action === "none") && (
-        <label className="flex items-center gap-2"><Switch checked={unchanged} onCheckedChange={(v) => set({ unchanged: v })} /> Unchanged</label>
-      )}
-      {resources.some(isSupporting) && (
-        <label className="flex items-center gap-2">
-          <Switch checked={supporting} onCheckedChange={(v) => set({ supporting: v })} /> Supporting resources
-          {!!picture?.hidden.total && (
-            <span className="hidden text-muted-foreground sm:inline">
-              {picture.hidden.total} hidden{picture.hidden.changed > 0 && <span className="font-medium text-foreground">, {picture.hidden.changed} with changes</span>}
-            </span>
-          )}
-        </label>
-      )}
+      <Float>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild><FloatButton><SlidersHorizontal /> Options</FloatButton></DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-60">
+            {groupings.length > 1 && (
+              <>
+                <DropdownMenuLabel>Group by</DropdownMenuLabel>
+                <DropdownMenuRadioGroup value={grouping} onValueChange={(v) => set({ grouping: v as Grouping })}>
+                  {groupings.map(([value, name]) => <DropdownMenuRadioItem key={value} value={value} onSelect={stay}>{name}</DropdownMenuRadioItem>)}
+                </DropdownMenuRadioGroup>
+                <DropdownMenuSeparator />
+              </>
+            )}
+            <DropdownMenuLabel>Show</DropdownMenuLabel>
+            {snapshot?.kind === "plan" && <DropdownMenuCheckboxItem checked={unchanged} onCheckedChange={(v) => set({ unchanged: v })} onSelect={stay}>Unchanged resources</DropdownMenuCheckboxItem>}
+            <DropdownMenuCheckboxItem checked={supporting} disabled={!resources.some(isSupporting)} onCheckedChange={(v) => set({ supporting: v })} onSelect={stay}>
+              Supporting resources{!!picture?.hidden.total && ` (${picture.hidden.total})`}
+            </DropdownMenuCheckboxItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </Float>
     </div>
   );
 }
 
 function Canvas({ picture, scene: target }: { picture: Picture; scene: Scene }) {
-  const [scene] = useTween(target);
-  const { svg, view, fit, pan, zoom, reveal } = useView(target, 40);
+  const scene = useTween(target);
+  const { svg, view, size, fit, pan, zoom, focus: goTo } = useView(target, 84);
   const dark = useTheme().resolvedTheme === "dark";
   const palette = PALETTES[dark ? "dark" : "light"];
-  const { selected, select, only, query, name } = usePreview();
+  const { selected, only, query, set } = usePreview();
+  const file = useFile()!;
+  const kind = file.snapshot.kind;
+  const select = (address: string | null) => set({ selected: address });
   const filtered = useFiltered();
-  const focus = useMemo(() => (only.length || query ? new Set(filtered.map((r) => r.address)) : null), [only, query, filtered]);
+  const focus = useMemo(() => (only || query ? new Set(filtered.map((r) => r.address)) : null), [only, query, filtered]);
+  const center = (x: number, y: number) => {
+    const el = svg.current!;
+    pan(el.clientWidth / 2 - x * view.z - view.x, el.clientHeight / 2 - y * view.z - view.y);
+  };
+  // Far away the dots would run into one grey.
+  const step = 18 * view.z * 2 ** Math.max(0, Math.ceil(Math.log2(0.8 / view.z)));
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
 
   useEffect(() => {
     const box = selected && [...target.nodes, ...target.groups].find((n) => n.id === selected);
-    if (box) reveal(box);
-  }, [selected, target, reveal]);
+    // Once the panel has opened and taken its width.
+    if (!box) return;
+    const frame = requestAnimationFrame(() => goTo(box));
+    return () => cancelAnimationFrame(frame);
+  }, [selected, target, goTo]);
 
   const nodeAt = (e: { target: EventTarget }) => (e.target as Element).closest("[data-node]")?.getAttribute("data-node") ?? null;
   const down = (e: PointerEvent<SVGSVGElement>) => {
@@ -121,18 +141,18 @@ function Canvas({ picture, scene: target }: { picture: Picture; scene: Scene }) 
     }
   };
 
-  const save = async (kind: "svg" | "png") => {
+  const save = async (format: "svg" | "png") => {
     const { renderToStaticMarkup } = await import("react-dom/server");
     const holder = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     // Drawn again, so that a selection or filter on screen is not in the picture.
-    holder.innerHTML = renderToStaticMarkup(<PreviewScene scene={target} actions={picture.actions} palette={palette} dark={dark} />);
+    holder.innerHTML = renderToStaticMarkup(<PreviewScene scene={target} actions={picture.actions} kind={kind} palette={palette} dark={dark} />);
     const source = toSvg(holder as unknown as SVGGElement, target, palette.background);
-    const file = `${name.replace(/\.[^.]+$/, "") || "preview"}.${kind}`;
-    download(file, kind === "svg" ? new Blob([source], { type: "image/svg+xml" }) : await toPng(source, target));
+    const saveAs = `${file.name.replace(/\.[^.]+$/, "") || "preview"}.${format}`;
+    download(saveAs, format === "svg" ? new Blob([source], { type: "image/svg+xml" }) : await toPng(source, target));
   };
 
   return (
-    <div className="relative min-h-0 flex-1">
+    <div className="absolute inset-0">
       <svg
         ref={svg}
         data-canvas=""
@@ -147,28 +167,32 @@ function Canvas({ picture, scene: target }: { picture: Picture; scene: Scene }) 
         onKeyDown={key}
       >
         <defs>
-          <pattern id="grid" width={24 * view.z} height={24 * view.z} x={view.x} y={view.y} patternUnits="userSpaceOnUse">
-            <circle cx={1} cy={1} r={1} fill={palette.grid} />
+          <pattern id="grid" width={step} height={step} x={view.x} y={view.y} patternUnits="userSpaceOnUse">
+            <circle cx={1} cy={1} r={0.9} fill={palette.grid} />
           </pattern>
         </defs>
         <rect width="100%" height="100%" fill="url(#grid)" />
         <g transform={`translate(${view.x} ${view.y}) scale(${view.z})`}>
-          <PreviewScene scene={scene} actions={picture.actions} palette={palette} dark={dark} selected={selected} focus={focus} />
+          <PreviewScene scene={scene} actions={picture.actions} kind={kind} palette={palette} dark={dark} selected={selected} focus={focus} />
         </g>
       </svg>
-      <div className="absolute right-4 bottom-4 flex items-center gap-0.5 rounded-xl border bg-background p-1 shadow-sm">
-        <Button variant="ghost" size="icon" aria-label="Zoom out" onClick={() => zoom(1 / 1.25)}><Minus /></Button>
-        <span className="w-11 text-center text-xs text-muted-foreground tabular-nums">{Math.round(view.z * 100)}%</span>
-        <Button variant="ghost" size="icon" aria-label="Zoom in" onClick={() => zoom(1.25)}><Plus /></Button>
-        <Button variant="ghost" size="icon" aria-label="Show everything" onClick={() => fit()}><Maximize /></Button>
+      <Float className="absolute top-5 right-5 hidden sm:flex"><FloatButton onClick={() => fit()}><Maximize /> Fit view</FloatButton></Float>
+      <Float className="absolute bottom-5 left-5">
+        <FloatButton size="icon" aria-label="Zoom out" onClick={() => zoom(1 / 1.2)}><Minus /></FloatButton>
+        <span className="w-11 text-center text-[13px] tabular-nums">{Math.round(view.z * 100)}%</span>
+        <FloatButton size="icon" aria-label="Zoom in" onClick={() => zoom(1.2)}><Plus /></FloatButton>
+        <FloatButton size="icon" aria-label="Show everything" className="sm:hidden" onClick={() => fit()}><Maximize /></FloatButton>
         <DropdownMenu>
-          <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label="Save as a picture"><Download /></Button></DropdownMenuTrigger>
-          <DropdownMenuContent align="end" side="top">
+          <DropdownMenuTrigger asChild><FloatButton size="icon" aria-label="Save as a picture"><Download /></FloatButton></DropdownMenuTrigger>
+          <DropdownMenuContent align="start" side="top">
             <DropdownMenuItem onClick={() => void save("png")}>PNG</DropdownMenuItem>
             <DropdownMenuItem onClick={() => void save("svg")}>SVG</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-      </div>
+      </Float>
+      <Float className="absolute right-5 bottom-5 hidden md:flex">
+        <Minimap scene={target} actions={picture.actions} view={view} size={size} palette={palette} dark={dark} onCenter={center} />
+      </Float>
     </div>
   );
 }

@@ -1,20 +1,18 @@
-import type { Diagram } from "@/domain/dsl/types";
-import { CONNECTORS, CONTAINERS, FOLDED, iconOf, KEPT, NOISE, typeName } from "@/domain/terraform/catalog";
+import type { Diagram } from "@/domain/diagram/types";
+import { prefixOf, providerOf } from "@/domain/icons/providers";
+import { CONNECTORS, CONTAINERS, FOLDED, KEPT, NOISE, typeName } from "@/domain/terraform/catalog";
 import type { Action, Resource, Snapshot } from "@/domain/terraform/types";
 
-export type Grouping = "network" | "module";
+export type Grouping = "network" | "module" | "provider";
 export interface Options {
   grouping: Grouping;
-  /** Also draw policies, rules, attachments and the like. */
   supporting: boolean;
-  /** Also draw what stays as it is. */
   unchanged: boolean;
 }
 
 export interface Picture {
   diagram: Diagram;
   actions: Map<string, Action>;
-  /** Left out because they only support others, and how many of those change. */
   hidden: { total: number; changed: number };
 }
 
@@ -29,7 +27,9 @@ export function buildPicture(s: Snapshot, o: Options): Picture {
   const targets = (r: Resource, via?: string[]) => [...new Set(r.refs.filter((x) => !via || (x.via && via.includes(x.via))).map((x) => byAddress.get(x.to)!))];
   // Whatever is destroyed or replaced is always drawn: missing that is what goes wrong.
   const drawnAnyway = (r: Resource) => r.mode === "managed" && (r.action === "delete" || r.action === "replace");
-  const candidates = s.resources.filter((r) => o.supporting || !isSupporting(r) || drawnAnyway(r));
+  const main = s.resources.filter((r) => !isSupporting(r) || drawnAnyway(r));
+  // A plan of nothing but policies and roles is still worth drawing.
+  const candidates = main.length && !o.supporting ? main : s.resources;
   const drawn = new Set(candidates);
 
   /** What a reference stands for once everything that is not drawn is looked through. */
@@ -86,17 +86,23 @@ export function buildPicture(s: Snapshot, o: Options): Picture {
   shown = shown.filter((r) => !idle(r));
   const visible = new Set(shown);
 
-  const d: Diagram = { kind: "architecture", direction: "right", nodes: [], groups: [], edges: [] };
+  const d: Diagram = { nodes: [], groups: [], edges: [] };
   const parentId = new Map<Resource, string | undefined>();
   if (o.grouping === "network") for (const r of shown) parentId.set(r, parentOf(r)?.address);
-  else {
+  else if (o.grouping === "provider") {
+    for (const r of shown) {
+      const id = `group:${prefixOf(r.type)}`;
+      parentId.set(r, id);
+      if (!d.groups.some((g) => g.id === id)) d.groups.push({ id, label: providerOf(r.type).name });
+    }
+  } else {
     for (const r of shown) {
       parentId.set(r, r.module && `group:${r.module}`);
       // One frame for each module, inside the module that calls it.
       const parts = r.module?.match(/module\.[^.[]+(?:\["(?:[^"\\]|\\.)*"\]|\[\d+\])?/g) ?? [];
       parts.forEach((part, i) => {
         const id = `group:${parts.slice(0, i + 1).join(".")}`;
-        if (!d.groups.some((g) => g.id === id)) d.groups.push({ id, label: part, icon: "layers", parent: i ? `group:${parts.slice(0, i).join(".")}` : undefined });
+        if (!d.groups.some((g) => g.id === id)) d.groups.push({ id, label: part, parent: i ? `group:${parts.slice(0, i).join(".")}` : undefined });
       });
     }
   }
@@ -104,8 +110,8 @@ export function buildPicture(s: Snapshot, o: Options): Picture {
   const label = (r: Resource) => (r.key === undefined ? r.name : `${r.name}[${r.key}]`);
   for (const r of shown) {
     const parent = parentId.get(r);
-    if (o.grouping === "network" && holders.has(r.address)) d.groups.push({ id: r.address, label: `${label(r)} · ${typeName(r.type)}`, icon: iconOf(r.type), parent });
-    else d.nodes.push({ id: r.address, label: label(r), note: `${r.mode === "data" ? "data · " : ""}${typeName(r.type)}`, icon: iconOf(r.type), shape: "box", parent });
+    if (o.grouping === "network" && holders.has(r.address)) d.groups.push({ id: r.address, label: `${label(r)} · ${typeName(r.type)}`, icon: r.type, parent });
+    else d.nodes.push({ id: r.address, label: label(r), note: `${r.mode === "data" ? "data." : ""}${r.type}`, icon: r.type, parent });
   }
 
   const pairs = new Set<string>();
@@ -115,10 +121,9 @@ export function buildPicture(s: Snapshot, o: Options): Picture {
     if (isContainer(from) || isContainer(to)) return;
     if (pairs.has(`${from.address}|${to.address}`) || (access && pairs.has(`${to.address}|${from.address}`))) return;
     pairs.add(`${from.address}|${to.address}`);
-    d.edges.push({ from: from.address, to: to.address, label: access ? "access" : undefined, dashed: access, both: false });
+    d.edges.push({ from: from.address, to: to.address, label: access ? "access" : undefined, dashed: access });
   };
 
-  /** As a target, a target group means whatever is registered in it. */
   const serving = (r: Resource): Resource[] => {
     if (!/_target_group$/.test(r.type) || drawn.has(r)) return expand(r);
     const users = s.resources.filter((x) => x.refs.some((y) => y.to === r.address));
