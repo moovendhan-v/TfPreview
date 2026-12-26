@@ -28,3 +28,5 @@ npx npm@latest trust github tfpreview --file publish.yml --repo moovendhan-v/TfP
 ```
 
 npm forgets that permission unless the workflow publishes a version within two days.
+
+On a computer that uses another registry, first run `export npm_config_registry=https://registry.npmjs.org/`.
