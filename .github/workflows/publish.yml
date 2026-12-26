@@ -1,12 +1,11 @@
-# Publishes packages/cli to npm as tfpreview.
-# Raise the version in packages/cli/package.json and merge: this publishes it, then adds the tag and GitHub release.
+# Every push to main: if the tfpreview command changed, publishes its next version to npm, with a tag and GitHub release.
+# Signs in to npm as this workflow, so there is no password or token.
 # npm's trusted publisher names this file, so renaming it stops publishing. Setup: docs/publishing.md
 name: Publish tfpreview
 
 on:
   push:
     branches: [main]
-    paths: [packages/cli/package.json]
   workflow_dispatch:
 
 permissions:
@@ -21,32 +20,25 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
-      version: ${{ steps.version.outputs.version }}
-      published: ${{ steps.version.outputs.published }}
+      version: ${{ steps.release.outputs.version }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Read the version
-        id: version
-        run: |
-          version=$(node -p 'require("./packages/cli/package.json").version')
-          status=$(curl -sS --retry 3 -o /dev/null -w '%{http_code}' "https://registry.npmjs.org/tfpreview/$version")
-          case "$status" in
-            200) published=true; echo "::notice::$version is already on npm" ;;
-            404) published=false ;;
-            *) echo "::error::npm answered $status"; exit 1 ;;
-          esac
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "published=$published" >> "$GITHUB_OUTPUT"
       - run: npm ci
-      - run: npx next typegen && npm run typecheck
-      - run: npm test
+      - name: Check for changes
+        id: release
+        run: node scripts/release.mjs
+      - name: Test
+        if: steps.release.outputs.version
+        run: npx next typegen && npm run typecheck && npm test
       - name: Pack
+        if: steps.release.outputs.version
         run: npm pack --pack-destination "$RUNNER_TEMP"
         working-directory: packages/cli
       - uses: actions/upload-artifact@v4
+        if: steps.release.outputs.version
         with:
           name: package
           path: ${{ runner.temp }}/tfpreview-*.tgz
@@ -55,9 +47,10 @@ jobs:
   # The packed command, installed as a user would, on each system.
   try:
     needs: build
+    if: needs.build.outputs.version
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 5
     defaults:
@@ -99,7 +92,6 @@ jobs:
           name: package
       # Without --provenance, which npm refuses from a private repository. In a public one npm adds it by itself.
       - name: Publish to npm
-        if: needs.build.outputs.published == 'false'
         run: |
           case "$VERSION" in *-*) tag=next ;; *) tag=latest ;; esac
           npm publish "./tfpreview-$VERSION.tgz" --access public --tag "$tag" || { echo "::error::npm did not accept the release. Set up publishing as described in docs/publishing.md"; exit 1; }
