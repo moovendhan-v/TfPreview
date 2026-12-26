@@ -14,7 +14,8 @@ await mkdir(dist);
 const shared = { bundle: true, minify: true, legalComments: "none", logLevel: "warning", alias: { "@": path.join(root, "src") }, define: { "process.env.NODE_ENV": '"production"' }, logOverride: { "unsupported-directive": "silent" } };
 const styles = async () => {
   const from = path.join(here, "src/panel.css");
-  const { css } = await postcss([tailwind({ base: root, optimize: { minify: true } })]).process(await readFile(from, "utf8"), { from });
+  // Only the sources: whatever else lies in the repository would change the result, and so cause a release.
+  const { css } = await postcss([tailwind({ base: path.join(root, "src"), optimize: { minify: true } })]).process(await readFile(from, "utf8"), { from });
   await writeFile(path.join(dist, "panel.css"), css);
 };
 await Promise.all([
