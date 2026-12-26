@@ -18,6 +18,7 @@ import { ImportDialog } from "./import-dialog";
 import { Inspector } from "./inspector/inspector";
 import { ResourceTable } from "./resources/resource-table";
 import { Sidebar } from "./resources/sidebar";
+import { RiskBanner } from "./risk-banner";
 
 const VIEWS: [View, string, typeof List][] = [["architecture", "Architecture", Network], ["list", "List", List], ["outputs", "Outputs", Variable]];
 
@@ -75,6 +76,7 @@ export function Workspace({ embedded = false }: { embedded?: boolean }) {
         <Sidebar />
         {sidebar && <button type="button" aria-label="Close the list" className="absolute inset-0 z-20 bg-black/20 lg:hidden" onClick={() => set({ sidebar: false })} />}
         <main className="flex min-w-0 flex-1 flex-col bg-canvas">
+          {snapshot && <RiskBanner snapshot={snapshot} />}
           {notes.map((n) => (
             <p key={n} className="flex items-start gap-2 border-b bg-replace-wash px-5 py-2 text-[13px]"><TriangleAlert className="mt-0.5 size-4 shrink-0 text-replace" /> <span className="min-w-0 break-words">{n}</span></p>
           ))}

@@ -17,6 +17,7 @@ The folder needs `terraform init` once, as always.
 - **Open as Diagram** opens a file you already have: a saved plan (`tfplan`), a JSON plan or state, or a `.tfstate` file. Right-click it in the Explorer.
 - **Copy Link to This Diagram** makes a link that opens the same diagram in a browser.
 - Click a resource to see each argument that changes. Click *Destroy* to see only what goes away.
+- A warning at the top names the databases, buckets, disks and the like that will be destroyed or replaced.
 - Large plans stay readable: what does not change is folded, and opens with a click.
 - AWS, Azure, Google Cloud, Kubernetes and any other provider. Save the diagram as PNG or SVG.
 

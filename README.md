@@ -35,6 +35,12 @@ To work on the command itself: `npm run build:cli && npm install --global ./pack
 copy is in [packages/cli](packages/cli/README.md#on-pull-requests). [`action.yml`](action.yml) wraps the same command, for
 `uses: moovendhan-v/TfPreview@main`. Other people can only use that while this repository is public; the command always works.
 
+## Warnings
+
+When a plan destroys or replaces something that holds data, such as a database, bucket, disk, queue, secret or encryption key,
+a warning names it. The list is in `domain/terraform/risk.ts`. It goes by the type of a resource and a few of its settings,
+such as `skip_final_snapshot`: whether there is a backup it cannot know. Caches and logs are not on it.
+
 ## What it opens
 
 | File | How to get it | Connections |

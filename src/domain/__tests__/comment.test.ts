@@ -10,7 +10,7 @@ const plan = (resources: Partial<Resource>[]) => ({ kind: "plan", format: "plan-
 test("says what is destroyed first, and draws the changes", () => {
   const text = planComment(sample, { name: "shop", commit: "0123456789" });
   expect(text).toContain("**2 to destroy, 2 to replace, 4 to update, 3 to create**");
-  expect(text).toContain("4 resources will be destroyed or replaced.");
+  expect(text).toMatch(/\[!CAUTION\]\n> \*\*Data may be lost\.\*\* 4 resources will be destroyed or replaced\.\n>\n> - \*\*Holds a database/);
   expect(text).toMatch(/```mermaid\nflowchart LR\n[\s\S]+```/);
   expect(text).toContain("All 11 changes");
   expect(text).toContain("Commit 0123456 ");

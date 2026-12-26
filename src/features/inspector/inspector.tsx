@@ -7,6 +7,7 @@ import { AttributeList } from "@/components/attribute-list";
 import { ResourceIcon } from "@/components/resource-icon";
 import { Button } from "@/components/ui/button";
 import { providerOf } from "@/domain/icons/providers";
+import { riskOf } from "@/domain/terraform/risk";
 import type { Resource } from "@/domain/terraform/types";
 import { isMinor } from "@/domain/terraform/values";
 import { useSnapshot } from "@/hooks/use-resources";
@@ -54,6 +55,7 @@ export function Inspector() {
   const { byAddress, resources, snapshot } = useSnapshot();
   const r = selected ? byAddress.get(selected) : undefined;
   if (!r) return null;
+  const risk = snapshot?.kind === "plan" ? riskOf(r) : undefined;
   const users = resources.filter((x) => x.refs.some((y) => y.to === r.address)).map((x) => x.address);
   return (
     <aside aria-label="Details" className="absolute inset-x-0 bottom-0 z-20 flex max-h-[65%] flex-col rounded-t-xl border-t bg-background shadow-lg md:static md:max-h-none md:w-[380px] md:shrink-0 md:rounded-none md:border-t-0 md:border-l md:shadow-none">
@@ -70,6 +72,7 @@ export function Inspector() {
         {(snapshot?.kind === "plan" || r.tainted) && (
           <div className="space-y-1 text-sm">
             {snapshot?.kind === "plan" && <p className={cn("font-medium", ACTION_TEXT[r.action])}>{sentence(r)}</p>}
+            {risk && <p className="my-2 rounded-md bg-delete-wash px-2.5 py-2"><b className="font-semibold text-delete">Data may be lost.</b> It holds {risk.holds}{risk.detail ? `: ${risk.detail}` : ""}.{r.action === "replace" && " The new one starts empty."}</p>}
             {r.reason && <p className="text-muted-foreground">{r.reason}</p>}
             {r.movedFrom && <p className="text-muted-foreground">Moved from <span className="font-mono text-xs break-all">{r.movedFrom}</span></p>}
             {r.tainted && snapshot?.kind === "state" && <p className="font-medium text-replace">Tainted: the next apply will replace it.</p>}

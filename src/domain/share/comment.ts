@@ -2,6 +2,7 @@ import { ACTION } from "@/domain/diagram/actions";
 import { buildPicture } from "@/domain/diagram/build";
 import { foldPicture } from "@/domain/diagram/fold";
 import { toMermaid } from "@/domain/diagram/mermaid";
+import { dataAtRisk } from "@/domain/terraform/risk";
 import { ACTIONS, type Action, type Resource, type Snapshot } from "@/domain/terraform/types";
 import { isMinor } from "@/domain/terraform/values";
 
@@ -42,12 +43,15 @@ export interface CommentOptions {
 /** What a plan does, as a comment on a pull request. It names resources and arguments, never their values. */
 export function planComment(s: Snapshot, { name, commit, link }: CommentOptions): string {
   const summary = planSummary(s);
-  const lost = [...changes(s, "delete"), ...changes(s, "replace")];
+  const risks = new Map(dataAtRisk(s).map((r) => [r.resource, r]));
+  // First where there is data in it.
+  const lost = [...risks.keys(), ...[...changes(s, "delete"), ...changes(s, "replace")].filter((r) => !risks.has(r))];
+  const data = (r: Resource) => (risks.has(r) ? `**Holds ${risks.get(r)!.holds}**${risks.get(r)!.detail ? `, ${risks.get(r)!.detail}` : ""}. ` : "");
   const changed = ACTIONS.filter((a) => a !== "none" && a !== "read").flatMap((a) => changes(s, a));
   const head = [`### Terraform plan: ${code(name)}`, `**${summary[0].toUpperCase()}${summary.slice(1)}**`];
   if (lost.length) {
-    const first = lost.slice(0, 10).map((r) => `> - ${code(r.address)} will be ${r.action === "delete" ? "destroyed" : "replaced"}${why(r) ? `: ${why(r)}` : ""}`);
-    head.push(["> [!WARNING]", `> ${plural(lost.length, "resource")} will be destroyed or replaced.`, ">", ...first, ...(lost.length > 10 ? [`> - and ${lost.length - 10} more`] : [])].join("\n"));
+    const first = lost.slice(0, 10).map((r) => `> - ${data(r)}${code(r.address)} will be ${r.action === "delete" ? "destroyed" : "replaced"}${why(r) ? `: ${why(r)}` : ""}`);
+    head.push([risks.size ? "> [!CAUTION]" : "> [!WARNING]", `> ${risks.size ? "**Data may be lost.** " : ""}${plural(lost.length, "resource")} will be destroyed or replaced.`, ">", ...first, ...(lost.length > 10 ? [`> - and ${lost.length - 10} more`] : [])].join("\n"));
   }
   if (!changed.length && s.outputs.some((o) => o.kind !== "same")) head.push("Only outputs change.");
 

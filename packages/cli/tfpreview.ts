@@ -7,6 +7,7 @@ import { basename, relative } from "node:path";
 import { parseArgs } from "node:util";
 import { linkTo } from "@/domain/share/codec";
 import { planComment, planSummary } from "@/domain/share/comment";
+import { dataAtRisk } from "@/domain/terraform/risk";
 import { readTerraform } from "@/domain/terraform/read";
 import type { Snapshot } from "@/domain/terraform/types";
 import { comment, pullRequest } from "./github";
@@ -80,7 +81,9 @@ function piped(): boolean {
 
 function summary(s: Snapshot): string {
   const count = s.resources.filter((r) => r.mode === "managed").length;
-  return s.kind === "state" ? `State with ${count} ${count === 1 ? "resource" : "resources"}` : `Plan: ${planSummary(s)}`;
+  const risks = dataAtRisk(s).map((r) => r.resource.address);
+  const warning = risks.length ? `\nData may be lost, in ${risks.slice(0, 5).join(", ")}${risks.length > 5 ? ` and ${risks.length - 5} more` : ""}` : "";
+  return s.kind === "state" ? `State with ${count} ${count === 1 ? "resource" : "resources"}` : `Plan: ${planSummary(s)}${warning}`;
 }
 
 /** Which plan this is: its directory in the repository, or the repository itself. */
