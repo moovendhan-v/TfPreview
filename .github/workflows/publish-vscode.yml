@@ -31,6 +31,8 @@ jobs:
       - run: npm ci
       - name: Check for changes
         id: release
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # reads the releases
         run: node scripts/release.mjs vscode
       - name: Test
         if: steps.release.outputs.version

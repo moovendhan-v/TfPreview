@@ -29,6 +29,8 @@ jobs:
       - run: npm ci
       - name: Check for changes
         id: release
+        env:
+          GITHUB_TOKEN: ${{ github.token }} # reads the releases
         run: node scripts/release.mjs cli
       - name: Test
         if: steps.release.outputs.version
@@ -103,4 +105,4 @@ jobs:
         run: |
           if gh release view "v$VERSION" > /dev/null 2>&1; then exit 0; fi
           case "$VERSION" in *-*) set -- --prerelease ;; *) set -- ;; esac
-          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "tfpreview $VERSION" --generate-notes "$@"
+          gh release create "v$VERSION" "tfpreview-$VERSION.tgz" --target "$GITHUB_SHA" --title "tfpreview $VERSION" --generate-notes "$@"

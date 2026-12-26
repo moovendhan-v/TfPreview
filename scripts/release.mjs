@@ -72,6 +72,25 @@ async function inMarketplace() {
   return latest ? { version: latest.version, url: latest.files.find((f) => f.assetType.endsWith("VSIXPackage")).source } : null;
 }
 
+/**
+ * npm and the Marketplace can take minutes to list what they have accepted. The GitHub release is there at once,
+ * so it is asked too. Without that, two pushes in a row would get the same version, and the second would be lost.
+ */
+async function onGitHub() {
+  const { GITHUB_TOKEN, GITHUB_REPOSITORY, GITHUB_API_URL = "https://api.github.com" } = process.env;
+  if (!GITHUB_TOKEN || !GITHUB_REPOSITORY) return null;
+  const headers = { authorization: `Bearer ${GITHUB_TOKEN}` };
+  const res = await fetch(`${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/releases?per_page=100`, { headers });
+  if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
+  const tag = vscode ? /^vscode-v(\d+\.\d+\.\d+)$/ : /^v(\d+\.\d+\.\d+)$/;
+  const all = (await res.json()).filter((r) => !r.draft && tag.test(r.tag_name)).map((r) => ({
+    version: tag.exec(r.tag_name)[1],
+    url: r.assets.find((a) => a.name.endsWith(vscode ? ".vsix" : ".tgz"))?.url,
+    headers: { ...headers, accept: "application/octet-stream" },
+  }));
+  return all.reduce((a, b) => (a && !newer(b.version, a.version) ? a : b), null);
+}
+
 const release = (version, why) => {
   setVersion(version);
   console.log(`::notice::${pkg.name} (${target}) ${why}`);
@@ -85,7 +104,12 @@ if (!published) {
   else console.log(`::warning::${pkg.name} is not on npm yet. Publish it once by hand, as described in docs/publishing.md`);
   process.exit(0);
 }
-const live = published.version;
+const ours = await onGitHub();
+const unlisted = ours && newer(ours.version, published.version);
+const live = unlisted ? ours.version : published.version;
+// A release without the package leaves only the older one to compare with: at worst a version too many, never one too few.
+const source = unlisted && ours.url ? ours : published;
+if (unlisted) console.log(`::notice::${pkg.name} ${live} is released, but only ${published.version} is listed yet`);
 
 // Packed with the published version number, so that alone never counts as a change.
 setVersion(live);
@@ -96,8 +120,8 @@ try {
   else run("npm", ["pack", "--pack-destination", tmp], dir);
   const now = contents(vscode ? join(dir, "tfpreview.vsix") : join(tmp, `${pkg.name}-${live}.tgz`), "new");
   const archive = join(tmp, "published.tgz");
-  const tarball = await fetch(published.url);
-  if (!tarball.ok) throw new Error(`${published.url} answered ${tarball.status}`);
+  const tarball = await fetch(source.url, { headers: source.headers });
+  if (!tarball.ok) throw new Error(`${source.url} answered ${tarball.status}`);
   writeFileSync(archive, Buffer.from(await tarball.arrayBuffer()));
   const before = contents(archive, "old");
   changed = [...new Set([...before.keys(), ...now.keys()])].filter((f) => before.get(f) !== now.get(f));
