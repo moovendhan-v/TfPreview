@@ -1,7 +1,7 @@
 "use client";
 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { Download, Maximize, Minus, Plus, SlidersHorizontal, TriangleAlert } from "lucide-react";
+import { Download, Filter, FoldVertical, Maximize, Minus, Plus, SlidersHorizontal, TriangleAlert } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useEffect, useMemo, useRef, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
 import { useTween } from "@/components/diagram/use-tween";
@@ -11,6 +11,7 @@ import {
   DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { buildPicture, isSupporting, type Grouping, type Picture } from "@/domain/diagram/build";
+import { CROWDED, foldPicture, type Folded } from "@/domain/diagram/fold";
 import { prefixOf } from "@/domain/icons/providers";
 import { layoutGraph } from "@/domain/layout/graph";
 import type { Scene } from "@/domain/layout/types";
@@ -23,10 +24,18 @@ import { PreviewScene } from "./scene";
 
 export function DiagramView() {
   const { snapshot } = useSnapshot();
-  const { version, grouping, supporting, unchanged } = usePreview();
-  const picture = useMemo(() => snapshot && buildPicture(snapshot, { grouping, supporting, unchanged }), [snapshot, grouping, supporting, unchanged]);
+  const { version, grouping, supporting, unchanged, folding, opened, selected, set } = usePreview();
+  const whole = useMemo(() => snapshot && buildPicture(snapshot, { grouping, supporting, unchanged }), [snapshot, grouping, supporting, unchanged]);
+  const crowded = !!whole && whole.diagram.nodes.length > CROWDED;
+  const folded = folding ?? crowded;
+  const picture = useMemo<Picture & Partial<Folded> | null>(() => (whole && folded ? foldPicture(whole, snapshot!.resources, opened) : whole), [whole, folded, snapshot, opened]);
+  // A resource chosen in the sidebar is brought out of the card that it is folded into.
+  const holder = selected && picture?.inside?.get(selected);
+  useEffect(() => {
+    if (holder) set({ opened: new Set([...opened, holder]) });
+  }, [holder, opened, set]);
   const drawing = useQuery({
-    queryKey: ["layout", version, grouping, supporting, unchanged],
+    queryKey: ["layout", version, grouping, supporting, unchanged, folded, [...opened].join()],
     queryFn: async () => ({ version, picture: picture!, scene: await layoutGraph(picture!.diagram) }),
     enabled: !!picture,
     placeholderData: keepPreviousData,
@@ -40,14 +49,15 @@ export function DiagramView() {
   return (
     <div className="relative min-h-0 flex-1">
       {message ? <p className="absolute inset-0 flex items-center justify-center p-8 text-center text-sm text-muted-foreground">{message}</p> : <Canvas key={version} {...drawing.data!} />}
-      <Options picture={picture} />
+      <Options picture={picture} crowded={crowded} folded={folded} />
     </div>
   );
 }
 
-function Options({ picture }: { picture: Picture | null }) {
-  const { grouping, supporting, unchanged, set } = usePreview();
-  const { snapshot, resources } = useSnapshot();
+function Options({ picture, crowded, folded }: { picture: Picture | null; crowded: boolean; folded: boolean }) {
+  const { grouping, supporting, unchanged, opened, set } = usePreview();
+  const { snapshot, resources, counts } = useSnapshot();
+  const mixed = snapshot?.kind === "plan" && counts.none > 0 && counts.none + counts.read < resources.length;
   const groupings: [Grouping, string][] = [["network", "Network"]];
   if (resources.some((r) => r.module)) groupings.push(["module", "Module"]);
   if (new Set(resources.map((r) => prefixOf(r.type))).size > 1) groupings.push(["provider", "Provider"]);
@@ -61,6 +71,10 @@ function Options({ picture }: { picture: Picture | null }) {
             <TriangleAlert className="text-replace" /> Show {missing} hidden {missing === 1 ? "change" : "changes"}
           </FloatButton>
         </Float>
+      )}
+      {folded && opened.size > 0 && <Float className="hidden lg:flex"><FloatButton onClick={() => set({ opened: new Set(), selected: null })}><FoldVertical /> Fold again</FloatButton></Float>}
+      {mixed && (crowded || !unchanged) && (
+        <Float className="hidden md:flex"><FloatButton aria-pressed={!unchanged} onClick={() => set({ unchanged: !unchanged })}><Filter /> Changes only</FloatButton></Float>
       )}
       <Float>
         <DropdownMenu>
@@ -77,6 +91,7 @@ function Options({ picture }: { picture: Picture | null }) {
             )}
             <DropdownMenuLabel>Show</DropdownMenuLabel>
             {snapshot?.kind === "plan" && <DropdownMenuCheckboxItem checked={unchanged} onCheckedChange={(v) => set({ unchanged: v })} onSelect={stay}>Unchanged resources</DropdownMenuCheckboxItem>}
+            <DropdownMenuCheckboxItem checked={folded} onCheckedChange={(v) => set({ folding: v, opened: new Set() })} onSelect={stay}>Fold what stays the same</DropdownMenuCheckboxItem>
             <DropdownMenuCheckboxItem checked={supporting} disabled={!resources.some(isSupporting)} onCheckedChange={(v) => set({ supporting: v })} onSelect={stay}>
               Supporting resources{!!picture?.hidden.total && ` (${picture.hidden.total})`}
             </DropdownMenuCheckboxItem>
@@ -87,15 +102,15 @@ function Options({ picture }: { picture: Picture | null }) {
   );
 }
 
-function Canvas({ picture, scene: target }: { picture: Picture; scene: Scene }) {
+function Canvas({ picture, scene: target }: { picture: Picture & Partial<Folded>; scene: Scene }) {
   const scene = useTween(target);
   const { svg, view, size, fit, pan, zoom, focus: goTo } = useView(target, 84);
   const dark = useTheme().resolvedTheme === "dark";
   const palette = PALETTES[dark ? "dark" : "light"];
-  const { selected, only, query, set } = usePreview();
+  const { selected, only, query, opened, set } = usePreview();
   const file = useFile()!;
   const kind = file.snapshot.kind;
-  const select = (address: string | null) => set({ selected: address });
+  const select = (id: string | null) => set(id && picture.folds?.has(id) ? { opened: new Set([...opened, id]), selected: null } : { selected: id });
   const filtered = useFiltered();
   const focus = useMemo(() => (only || query ? new Set(filtered.map((r) => r.address)) : null), [only, query, filtered]);
   const center = (x: number, y: number) => {
@@ -145,7 +160,7 @@ function Canvas({ picture, scene: target }: { picture: Picture; scene: Scene }) 
     const { renderToStaticMarkup } = await import("react-dom/server");
     const holder = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     // Drawn again, so that a selection or filter on screen is not in the picture.
-    holder.innerHTML = renderToStaticMarkup(<PreviewScene scene={target} actions={picture.actions} kind={kind} palette={palette} dark={dark} />);
+    holder.innerHTML = renderToStaticMarkup(<PreviewScene scene={target} actions={picture.actions} kind={kind} palette={palette} dark={dark} folds={picture.folds} />);
     const source = toSvg(holder as unknown as SVGGElement, target, palette.background);
     const saveAs = `${file.name.replace(/\.[^.]+$/, "") || "preview"}.${format}`;
     download(saveAs, format === "svg" ? new Blob([source], { type: "image/svg+xml" }) : await toPng(source, target));
@@ -173,7 +188,7 @@ function Canvas({ picture, scene: target }: { picture: Picture; scene: Scene }) 
         </defs>
         <rect width="100%" height="100%" fill="url(#grid)" />
         <g transform={`translate(${view.x} ${view.y}) scale(${view.z})`}>
-          <PreviewScene scene={scene} actions={picture.actions} kind={kind} palette={palette} dark={dark} selected={selected} focus={focus} />
+          <PreviewScene scene={scene} actions={picture.actions} kind={kind} palette={palette} dark={dark} selected={selected} focus={focus} folds={picture.folds} />
         </g>
       </svg>
       <Float className="absolute top-5 right-5 hidden sm:flex"><FloatButton onClick={() => fit()}><Maximize /> Fit view</FloatButton></Float>

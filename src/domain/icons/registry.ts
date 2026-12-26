@@ -45,6 +45,8 @@ export type ResourceIcon =
   | { kind: "general"; icon: LucideIcon; color: string };
 
 export function resourceIcon(type: string): ResourceIcon {
+  // What a folded card holds, which is no single resource.
+  if (type === "module") return { kind: "general", icon: Layers, color: "#686c84" };
   const name = ICONS.find(([pattern]) => pattern.test(type))?.[1];
   if (name && CLOUD[name]) return { kind: "cloud", name, full: name.startsWith("aws-") };
   const provider = providerOf(type);

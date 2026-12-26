@@ -23,6 +23,10 @@ interface Preview extends Options {
   only: Action | null;
   query: string;
   importing: boolean;
+  /** Whether what stays the same is folded. Unless chosen, only in a crowded drawing. */
+  folding: boolean | null;
+  /** The folded cards that were opened. */
+  opened: ReadonlySet<string>;
   /** Below the width of a desktop, the sidebar is opened by hand. */
   sidebar: boolean;
   open: (source: string, name: string, sample?: boolean) => void;
@@ -31,7 +35,7 @@ interface Preview extends Options {
   set: (part: Partial<Omit<Preview, "files" | "mode" | "version" | "open" | "show" | "switchTo" | "set">>) => void;
 }
 
-const FRESH = { selected: null, only: null, query: "", error: null, sidebar: false };
+const FRESH = { opened: new Set<string>() as ReadonlySet<string>, selected: null, only: null, query: "", error: null, sidebar: false };
 
 /** Nothing here is written to storage: plans and states hold secrets. */
 export const usePreview = create<Preview>((set, get) => ({
@@ -41,6 +45,7 @@ export const usePreview = create<Preview>((set, get) => ({
   version: 0,
   view: "architecture",
   importing: false,
+  folding: null,
   grouping: "network",
   supporting: false,
   unchanged: true,
@@ -60,7 +65,7 @@ export const usePreview = create<Preview>((set, get) => ({
         snapshot.kind === "state"
           ? { plan: kept(s.files.plan), state: file }
           : { plan: file, state: snapshot.prior ? { name: `Before ${name}`, snapshot: snapshot.prior, sample } : kept(s.files.state) };
-      return { ...FRESH, files, mode: snapshot.kind, version: s.version + 1, view: "architecture", importing: false, supporting: false, unchanged: true, grouping: "network" };
+      return { ...FRESH, files, mode: snapshot.kind, version: s.version + 1, view: "architecture", importing: false, supporting: false, unchanged: true, folding: null, grouping: "network" };
     }),
   switchTo: (mode) => set((s) => (s.files[mode] ? { ...FRESH, mode, version: s.version + 1, view: s.view === "outputs" ? "architecture" : s.view } : { importing: true, error: null })),
   set: (part) => set(part),
