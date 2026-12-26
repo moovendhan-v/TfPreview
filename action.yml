@@ -1,0 +1,37 @@
+name: TF Preview
+description: Comment on a pull request with what a Terraform plan will create, change and destroy, and a diagram of it
+author: moovendhan-v
+branding:
+  icon: git-pull-request
+  color: purple
+inputs:
+  plan:
+    description: The plan, saved with terraform plan -out=tfplan, or as JSON
+    default: tfplan
+  working-directory:
+    description: Where Terraform runs. The path of the plan starts here
+    default: .
+  name:
+    description: Which plan this is, where a pull request has several. The directory, if empty
+    default: ""
+  link:
+    description: true to add a link to the full diagram. It holds the values in the plan too, readable for anyone who sees the comment
+    default: "false"
+  github-token:
+    description: Needs the permission pull-requests write
+    default: ${{ github.token }}
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      # As variables, so that nothing in them is run.
+      env:
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        PLAN: ${{ inputs.plan }}
+        NAME: ${{ inputs.name }}
+        LINK: ${{ inputs.link }}
+      run: |
+        set -- --comment "--name=$NAME"
+        if [ "$LINK" = true ]; then set -- "$@" --link; fi
+        npx --yes --registry=https://registry.npmjs.org/ tfpreview@^0.2.0 "$@" -- "$PLAN"

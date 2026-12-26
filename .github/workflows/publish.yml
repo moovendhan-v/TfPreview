@@ -70,6 +70,7 @@ jobs:
       - run: npm install --global "./package/tfpreview-$VERSION.tgz"
       - run: test "$(tfpreview --version)" = "$VERSION"
       - run: tfpreview --print public/samples/sample.plan.json | grep -q '^https://tfpreview.cybertechmind.com/#'
+      - run: tfpreview --comment public/samples/sample.plan.json && grep -q 'flowchart LR' "$GITHUB_STEP_SUMMARY"
       - run: tfpreview --print < public/samples/sample.plan.json | grep -q '^https://tfpreview.cybertechmind.com/#'
 
   # Apart from the build, so that no dependency's code runs where publishing is allowed.

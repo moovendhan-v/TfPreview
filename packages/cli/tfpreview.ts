@@ -3,12 +3,13 @@ import { randomUUID } from "node:crypto";
 import { closeSync, existsSync, openSync, readFileSync, readSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { basename } from "node:path";
+import { basename, relative } from "node:path";
 import { parseArgs } from "node:util";
-import { ACTION } from "@/domain/diagram/actions";
 import { linkTo } from "@/domain/share/codec";
+import { planComment, planSummary } from "@/domain/share/comment";
 import { readTerraform } from "@/domain/terraform/read";
-import { ACTIONS, type Snapshot } from "@/domain/terraform/types";
+import type { Snapshot } from "@/domain/terraform/types";
+import { comment, pullRequest } from "./github";
 import { version } from "./package.json";
 
 /** Where the app runs, unless --url or TFPREVIEW_URL says otherwise. */
@@ -25,6 +26,9 @@ Usage
 Options
   -p, --print      print the link and do not open the browser
   -u, --url <url>  address of the app (or set TFPREVIEW_URL; now ${process.env.TFPREVIEW_URL || APP})
+  -c, --comment    in GitHub Actions: comment on the pull request, without any values
+  -n, --name <name>  with --comment: which plan this is (default: the directory)
+  -l, --link       with --comment: also add the link, which holds the values too
   -v, --version    show the version
   -h, --help       show this
 
@@ -38,7 +42,9 @@ const say = (text: string) => process.stderr.write(`${text}\n`);
 function terraform(...args: string[]): string {
   for (const command of ["terraform", "tofu"]) {
     try {
-      return execFileSync(command, args, { encoding: "utf8", maxBuffer: 1024 ** 3, stdio: ["ignore", "pipe", "inherit"] });
+      const out = execFileSync(command, args, { encoding: "utf8", maxBuffer: 1024 ** 3, stdio: ["ignore", "pipe", "inherit"] });
+      // The wrapper that setup-terraform installs can print lines of its own around the JSON.
+      return out.split("\n").find((line) => line.startsWith("{")) ?? out;
     } catch (e) {
       if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw new Error(`${command} ${args.join(" ")} failed.`);
     }
@@ -74,9 +80,14 @@ function piped(): boolean {
 
 function summary(s: Snapshot): string {
   const count = s.resources.filter((r) => r.mode === "managed").length;
-  if (s.kind === "state") return `State with ${count} ${count === 1 ? "resource" : "resources"}`;
-  const parts = ACTIONS.filter((a) => a !== "none").map((a) => [a, s.resources.filter((r) => r.action === a).length] as const).filter(([, n]) => n);
-  return `Plan: ${parts.length ? parts.map(([a, n]) => `${n} to ${ACTION[a].label.toLowerCase()}`).join(", ") : "no changes"}`;
+  return s.kind === "state" ? `State with ${count} ${count === 1 ? "resource" : "resources"}` : `Plan: ${planSummary(s)}`;
+}
+
+/** Which plan this is: its directory in the repository, or the repository itself. */
+function place(): string {
+  const root = process.env.GITHUB_WORKSPACE;
+  const path = root ? relative(root, process.cwd()).replaceAll("\\", "/") : "";
+  return path && !path.startsWith("..") ? path : (process.env.GITHUB_REPOSITORY?.split("/")[1] ?? "terraform");
 }
 
 /**
@@ -115,7 +126,7 @@ function openBrowser(link: string): Promise<void> {
 async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { print: { type: "boolean", short: "p" }, url: { type: "string", short: "u" }, version: { type: "boolean", short: "v" }, help: { type: "boolean", short: "h" } },
+    options: { print: { type: "boolean", short: "p" }, url: { type: "string", short: "u" }, version: { type: "boolean", short: "v" }, help: { type: "boolean", short: "h" }, comment: { type: "boolean", short: "c" }, name: { type: "string", short: "n" }, link: { type: "boolean", short: "l" } },
   });
   if (values.help) return void process.stdout.write(HELP);
   if (values.version) return void process.stdout.write(`${version}\n`);
@@ -125,6 +136,14 @@ async function main() {
 
   const { name, source } = read(positionals[0]);
   const snapshot = readTerraform(source);
+  if (values.comment) {
+    if (snapshot.kind !== "plan") throw new Error("--comment needs a plan, such as tfpreview tfplan --comment.");
+    const { number, commit } = pullRequest();
+    const plan = values.name || place();
+    const link = values.link ? await linkTo(app, { name: plan, snapshot }).then((l) => l.url, () => undefined) : undefined;
+    say(summary(snapshot));
+    return say(await comment(plan, planComment(snapshot, { name: plan, commit, link }), number));
+  }
   const { url, without } = await linkTo(app, { name, snapshot });
   say(summary(snapshot));
   if (without.length) say(`Left out, to fit into a link: ${without.join(", ")}.`);

@@ -29,6 +29,12 @@ Links lead to <https://tfpreview.cybertechmind.com>. For another copy of the app
 To work on the command itself: `npm run build:cli && npm install --global ./packages/cli`. Releases:
 [docs/publishing.md](docs/publishing.md).
 
+## On pull requests
+
+`tfpreview tfplan --comment` in GitHub Actions comments on the pull request with what the plan does, and a diagram. A workflow to
+copy is in [packages/cli](packages/cli/README.md#on-pull-requests). [`action.yml`](action.yml) wraps the same command, for
+`uses: moovendhan-v/TfPreview@main`. Other people can only use that while this repository is public; the command always works.
+
 ## What it opens
 
 | File | How to get it | Connections |
